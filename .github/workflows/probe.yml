@@ -4,9 +4,6 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
-      - env: { GH_TOKEN: "${{ github.token }}" }
-        run: |
-          for r in PojavLauncherTeam/android-openjdk-build-multiarch MojoLauncher/android-openjdk-build-multiarch AngelAuraMC/angelauramc-openjdk-build FCL-Team/FoldCraftLauncher Vera-Firefly/android-openjdk-build; do
-            echo "== $r"; gh api "repos/$r/releases?per_page=20" --jq '.[] | .tag_name + "  " + ([.assets[].name]|join(" "))' | head -20
-          done
-          echo "== termux"; curl -s https://packages.termux.dev/apt/termux-main/dists/stable/main/binary-aarch64/Packages | grep -A3 "^Package: openjdk-21$"
+      - run: |
+          curl -sL -o j.tar.xz https://github.com/AngelAuraMC/angelauramc-openjdk-build/releases/download/download_jre21/jre21-android-arm64.tar.xz
+          ls -la j.tar.xz; tar tvJf j.tar.xz | grep -E "bin/|libjvm|libjli" | head -20

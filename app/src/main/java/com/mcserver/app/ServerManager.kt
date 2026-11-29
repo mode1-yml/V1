@@ -14,10 +14,13 @@ object ServerManager {
     // Android-built OpenJDK 21 (aarch64). Override in the app's "Advanced" dialog if it moves.
     // "auto" = look up the newest Android arm64 JRE 21 build on GitHub at download time.
     const val DEFAULT_JRE_URL = "auto"
-    private const val JRE_REPO = "PojavLauncherTeam/android-openjdk-build-multiarch"
+    private const val JRE_REPO = "AngelAuraMC/angelauramc-openjdk-build"
+    private const val JRE21_URL = "https://github.com/$JRE_REPO/releases/download/download_jre21/jre21-android-arm64.tar.xz"
 
     private fun resolveJreUrl(): String {
-        append("Looking up latest Android Java 21 runtime…")
+        return JRE21_URL
+    }
+    @Suppress("unused") private fun resolveJreUrlFromApi(): String {
         val c = URL("https://api.github.com/repos/$JRE_REPO/releases?per_page=50").openConnection() as HttpURLConnection
         c.setRequestProperty("User-Agent", "PocketServer/1.0")
         c.setRequestProperty("Accept", "application/vnd.github+json")
