@@ -41,6 +41,7 @@ class MainActivity : AppCompatActivity() {
         port.setText(prefs.getInt("port", 25565).toString())
         version.setText(prefs.getString("version", ""))
         upnp.isChecked = prefs.getBoolean("upnp", true)
+        if (prefs.getString("jre", "")!!.contains("jre21-ca01427")) prefs.edit().remove("jre").apply()
 
         fun portNum() = port.text.toString().toIntOrNull()?.takeIf { it in 1024..65535 } ?: 25565
 
@@ -69,7 +70,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.forward).setOnClickListener { forward(portNum()) }
         findViewById<Button>(R.id.eula).setOnClickListener {
             val input = EditText(this).apply { setText(prefs.getString("jre", ServerManager.DEFAULT_JRE_URL)) }
-            AlertDialog.Builder(this).setTitle("Java runtime (.tar.xz / .tar.gz, Android arm64 build)").setView(input)
+            AlertDialog.Builder(this).setTitle("Java runtime URL (\"auto\" = find latest automatically)").setView(input)
                 .setPositiveButton("Save") { _, _ -> prefs.edit().putString("jre", input.text.toString().trim()).apply()
                     java.io.File(filesDir, "jre").deleteRecursively() }
                 .setNeutralButton("Reset") { _, _ -> prefs.edit().remove("jre").apply(); java.io.File(filesDir, "jre").deleteRecursively() }

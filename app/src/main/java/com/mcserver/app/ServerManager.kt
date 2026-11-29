@@ -12,8 +12,28 @@ import java.net.URL
 /** Downloads a Java runtime + PaperMC, then runs and manages the server process. */
 object ServerManager {
     // Android-built OpenJDK 21 (aarch64). Override in the app's "Advanced" dialog if it moves.
-    const val DEFAULT_JRE_URL =
-        "https://github.com/PojavLauncherTeam/android-openjdk-build-multiarch/releases/download/jre21-ca01427/jre21-arm64-20250524-release.tar.xz"
+    // "auto" = look up the newest Android arm64 JRE 21 build on GitHub at download time.
+    const val DEFAULT_JRE_URL = "auto"
+    private const val JRE_REPO = "PojavLauncherTeam/android-openjdk-build-multiarch"
+
+    private fun resolveJreUrl(): String {
+        append("Looking up latest Android Java 21 runtime…")
+        val c = URL("https://api.github.com/repos/$JRE_REPO/releases?per_page=50").openConnection() as HttpURLConnection
+        c.setRequestProperty("User-Agent", "PocketServer/1.0")
+        c.setRequestProperty("Accept", "application/vnd.github+json")
+        if (c.responseCode != 200) throw IOException("GitHub lookup failed (HTTP ${c.responseCode}). Set a runtime URL in Advanced.")
+        val releases = org.json.JSONArray(c.inputStream.bufferedReader().readText())
+        for (java in listOf("21", "22", "23", "24", "25")) for (i in 0 until releases.length()) {
+            val assets = releases.getJSONObject(i).getJSONArray("assets")
+            for (j in 0 until assets.length()) {
+                val a = assets.getJSONObject(j)
+                val n = a.getString("name").lowercase()
+                if (n.contains("jre$java") && (n.contains("arm64") || n.contains("aarch64")) &&
+                    (n.endsWith(".tar.xz") || n.endsWith(".tar.gz"))) return a.getString("browser_download_url")
+            }
+        }
+        throw IOException("No arm64 Java 21+ runtime found in $JRE_REPO releases. Set one in Advanced.")
+    }
 
     @Volatile var process: Process? = null
     val log = StringBuffer()
@@ -55,10 +75,10 @@ object ServerManager {
         tmp.renameTo(dest)
     }
 
-    private fun ensureJava(ctx: Context, jreUrl: String): File {
+    private fun ensureJava(ctx: Context, configured: String): File {
         val jreDir = File(ctx.filesDir, "jre")
-        val java = File(jreDir, "bin/java")
-        if (java.exists()) return java
+        jreDir.walk().firstOrNull { it.path.endsWith("/bin/java") }?.let { return it }
+        val jreUrl = if (configured.isBlank() || configured == "auto") resolveJreUrl() else configured
         val archive = File(ctx.cacheDir, "jre.tar")
         download(jreUrl, archive)
         setStatus("Extracting Java runtime…")
