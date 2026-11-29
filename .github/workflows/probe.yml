@@ -1,9 +1,0 @@
-name: Probe JRE
-on: push
-jobs:
-  probe:
-    runs-on: ubuntu-latest
-    steps:
-      - run: |
-          curl -sL -o j.tar.xz https://github.com/AngelAuraMC/angelauramc-openjdk-build/releases/download/download_jre21/jre21-android-arm64.tar.xz
-          ls -la j.tar.xz; tar tvJf j.tar.xz | grep -E "bin/|libjvm|libjli" | head -20
