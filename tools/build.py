@@ -79,6 +79,14 @@ def sparkle(d, cx, cy, r, col, ss=1):
 
 
 shutil.rmtree(OUT, ignore_errors=True)
+# Base layer: ClearEdge PvP (vanilla+ items, minimal particles, tiny blue fire, clear water, soft sky, small held items).
+CE_DROP = ("textures/gui/container/", "textures/colormap/", "textures/item/totem_of_undying.png", "textures/item/golden_apple.png",
+           "textures/item/enchanted_golden_apple.png", "textures/item/ender_pearl.png", "models/item/totem_of_undying.json")
+with zipfile.ZipFile(os.path.join(ROOT, "base/ClearEdge_PvP_1.21.11.zip")) as z:
+    for n in z.namelist():
+        if not n.startswith("assets/") or n.endswith("/") or any(n.startswith("assets/minecraft/" + d) for d in CE_DROP): continue
+        dst = os.path.join(OUT, n); os.makedirs(os.path.dirname(dst), exist_ok=True)
+        with open(dst, "wb") as f: f.write(z.read(n))
 
 # ================= TOTEM (picture 1) + POP (picture 3) =================
 totem = cutout(os.path.join(ART, "totem.jpg"))
@@ -86,15 +94,10 @@ save(outline(square(totem, 256, 0.05), 3), "item/totem_of_undying.png")
 pop = cutout(os.path.join(ART, "pop.jpg"))
 save(outline(square(pop, 256, 0.05), 3), "item/totem_pop.png")
 
-held = {"thirdperson_righthand": {"translation": [0, 3, 1], "scale": [0.55] * 3},
-        "thirdperson_lefthand": {"translation": [0, 3, 1], "scale": [0.55] * 3},
-        "firstperson_righthand": {"rotation": [0, -45, 10], "translation": [1.25, 3.2, 0], "scale": [0.6] * 3},
-        "firstperson_lefthand": {"rotation": [0, -45, 10], "translation": [1.25, 3.2, 0], "scale": [0.6] * 3},
-        "ground": {"translation": [0, 2, 0], "scale": [0.5] * 3}}
-wjson("models/item/totem_of_undying.json", {"parent": "minecraft:item/generated", "textures": {"layer0": "minecraft:item/totem_of_undying"}, "display": held})
-# The pop animation draws the totem in the "fixed" context: smaller (0.62) and lowered below the middle.
+wjson("models/item/totem_of_undying.json", {"parent": "minecraft:item/generated", "textures": {"layer0": "minecraft:item/totem_of_undying"}})
+# The pop animation draws the totem in the "fixed" context: smaller (0.55) and lowered below the middle.
 wjson("models/item/totem_pop.json", {"parent": "minecraft:item/generated", "textures": {"layer0": "minecraft:item/totem_pop"},
-       "display": {"fixed": {"rotation": [0, 180, 0], "translation": [0, -5, 0], "scale": [0.62] * 3}}})
+       "display": {"fixed": {"rotation": [0, 180, 0], "translation": [0, -4.5, 0], "scale": [0.55] * 3}}})
 wjson("items/totem_of_undying.json", {"model": {"type": "minecraft:select", "property": "minecraft:display_context",
        "cases": [{"when": "fixed", "model": {"type": "minecraft:model", "model": "minecraft:item/totem_pop"}}],
        "fallback": {"type": "minecraft:model", "model": "minecraft:item/totem_of_undying"}}})
@@ -121,51 +124,86 @@ for i in range(N):
     frames.append(c.resize((128, 128), Image.LANCZOS))
 save(strip(frames), "item/ender_pearl.png"); meta("item/ender_pearl.png", {"frametime": 2, "interpolate": True})
 
-# ================= GOLDEN APPLE (drawn, red ribbon, shine sweep) =================
-def apple(body, shade, glow):
-    S = 512; fr = []
-    for i in range(12):
-        im = Image.new("RGBA", (S, S), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
-        d.ellipse([76, 136, 436, 476], fill=NAVY + (255,))
-        d.ellipse([92, 152, 420, 460], fill=shade)
-        d.ellipse([102, 156, 400, 420], fill=body)
-        d.ellipse([226, 136, 290, 176], fill=NAVY + (255,))
-        d.rounded_rectangle([244, 70, 268, 170], 10, fill=(90, 62, 44, 255), outline=NAVY + (255,), width=8)
-        d.polygon([(258, 130), (360, 70), (350, 150)], fill=RIBBON + (255,), outline=NAVY + (255,))   # ribbon bow
-        d.polygon([(258, 130), (170, 64), (176, 146)], fill=RIBBON + (255,), outline=NAVY + (255,))
-        d.ellipse([236, 110, 280, 152], fill=RIBBON_D + (255,))
-        d.ellipse([140, 200, 196, 280], fill=(255, 255, 255, 200))
-        x = -150 + i * 70  # moving shine
-        sh = Image.new("RGBA", (S, S), (0, 0, 0, 0)); ImageDraw.Draw(sh).polygon([(x, 470), (x + 60, 470), (x + 220, 130), (x + 160, 130)], fill=glow)
-        mask = im.getchannel("A").point(lambda v: 255 if v > 0 else 0); sh.putalpha(Image.fromarray(np.minimum(np.array(sh.getchannel("A")), np.array(mask))))
-        im.alpha_composite(sh); fr.append(im.resize((64, 64), Image.LANCZOS))
-    return strip(fr)
-save(apple((246, 206, 96, 255), (196, 140, 50, 255), (255, 255, 255, 90)), "item/golden_apple.png")
-meta("item/golden_apple.png", {"frametime": 3})
-save(apple((240, 170, 190, 255), (180, 100, 140, 255), ICE + (110,)), "item/enchanted_golden_apple.png")
-meta("item/enchanted_golden_apple.png", {"frametime": 3})
+# ================= GOLDEN APPLE: 16x16 vanilla+ with a subtle shine =================
+def gold_apple():
+    GOLD = [(92, 54, 6), (150, 98, 14), (206, 150, 22), (240, 196, 44), (255, 228, 104), (255, 248, 196)]
+    base = Image.new("RGBA", (16, 16), (0, 0, 0, 0)); px = base.load(); body = set()
+    for y in range(16):
+        for x in range(16):
+            cx, cy = x + 0.5, y + 0.5
+            if (((cx - 6.3) ** 2 + (cy - 9.6) ** 2 <= 5.6 ** 2) or ((cx - 9.7) ** 2 + (cy - 9.6) ** 2 <= 5.6 ** 2)) and 4 <= y <= 15 \
+                    and not (y == 4 and x in (7, 8)):
+                body.add((x, y))
+    for (x, y) in body:
+        edge = any((x + dx, y + dy) not in body for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+        l = -(x - 8) * 0.10 - (y - 9) * 0.14            # light from top-left
+        lvl = 0 if edge else max(1, min(4, int(round(2.7 + l * 1.6))))
+        if edge and (x < 8 and y < 10): lvl = 1
+        px[x, y] = GOLD[lvl] + (255,)
+    for p in ((5, 7), (4, 8), (5, 8), (6, 6)): px[p] = GOLD[5] + (255,)
+    for p in ((8, 3), (8, 2), (7, 1)): px[p] = (84, 56, 30, 255)                      # stem
+    for p, c in (((9, 2), 2), ((10, 2), 3), ((10, 1), 3), ((11, 1), 2), ((9, 3), 1)): px[p] = GOLD[c] + (255,)  # gold leaf
+    frames = []
+    for i in range(16):
+        f = base.copy(); fp = f.load(); k = i - 2                                     # 1-px sheen sweeps, then rests
+        for (x, y) in body:
+            if x + y in (k + 6, k + 7) and 0 <= k <= 14 and fp[x, y][:3] != GOLD[0]:
+                r, g, b, a = fp[x, y]; fp[x, y] = (min(255, r + 30), min(255, g + 36), min(255, b + 60), a)
+        frames.append(f)
+    return strip(frames)
+ga = gold_apple()
+for n in ("golden_apple", "enchanted_golden_apple"):
+    save(ga, f"item/{n}.png"); meta(f"item/{n}.png", {"frametime": 2, "interpolate": False})
 
-# ================= SWORDS (slim silver blade, ribbon guard, glint sweep) =================
-def sword(blade, edge, grip, gem):
-    S = 512; fr = []
-    for i in range(14):
-        im = Image.new("RGBA", (S, S), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
-        d.line([(150, 362), (470, 42)], fill=NAVY + (255,), width=54)
-        d.line([(156, 356), (462, 50)], fill=blade, width=32)
-        d.line([(170, 350), (464, 56)], fill=edge, width=10)
-        d.line([(92, 300), (212, 420)], fill=NAVY + (255,), width=46)          # guard
-        d.line([(100, 308), (204, 412)], fill=RIBBON + (255,), width=26)
-        d.line([(50, 462), (150, 362)], fill=NAVY + (255,), width=40)          # grip
-        d.line([(56, 456), (148, 364)], fill=grip, width=20)
-        d.ellipse([20, 440, 84, 504], fill=NAVY + (255,)); d.ellipse([30, 450, 74, 494], fill=gem)
-        t = i / 14; px, py = 156 + (462 - 156) * t, 356 - (356 - 50) * t
-        if i < 11: sparkle(d, px, py, 40, (255, 255, 255, 230))
-        fr.append(im.resize((64, 64), Image.LANCZOS))
-    return strip(fr)
-for name, args in {"netherite_sword": ((72, 70, 92, 255), (150, 146, 176, 255), (30, 30, 44, 255), RIBBON + (255,)),
-                   "diamond_sword": ((200, 232, 242, 255), (255, 255, 255, 255), (60, 64, 90, 255), EYE + (255,)),
-                   "iron_sword": (SILVER + (255,), (255, 255, 255, 255), (80, 76, 100, 255), LAV + (255,))}.items():
-    save(sword(*args), f"item/{name}.png"); meta(f"item/{name}.png", {"frametime": 2})
+# ================= RECOLOUR ClearEdge to Alya colours =================
+def hsv_edit(rel, fn):
+    p = path(rel); im = Image.open(p).convert("RGBA"); a = np.array(im).astype(float) / 255
+    r, g, b, al = a[..., 0], a[..., 1], a[..., 2], a[..., 3]
+    mx = a[..., :3].max(-1); mn = a[..., :3].min(-1); d = mx - mn + 1e-9
+    h = np.where(mx == r, ((g - b) / d) % 6, np.where(mx == g, (b - r) / d + 2, (r - g) / d + 4)) * 60
+    s = np.where(mx > 0, (mx - mn) / (mx + 1e-9), 0); v = mx
+    h, s, v = fn(h, s, v)
+    c = v * s; x = c * (1 - np.abs((h / 60) % 2 - 1)); m = v - c; i = (h // 60).astype(int) % 6
+    rgb = np.zeros(a.shape[:2] + (3,))
+    for k, (rr, gg, bb) in enumerate([(c, x, 0), (x, c, 0), (0, c, x), (0, x, c), (x, 0, c), (c, 0, x)]):
+        sel = i == k
+        for ch, val in enumerate((rr, gg, bb)): rgb[..., ch] = np.where(sel, (val if np.ndim(val) else val) + m, rgb[..., ch])
+    out = np.dstack([rgb, al]); Image.fromarray((np.clip(out, 0, 1) * 255).round().astype(np.uint8), "RGBA").save(p)
+
+def band(h, lo, hi): return (h >= lo) & (h <= hi)
+
+def to_silver(h, s, v):          # netherite: purple tint -> cool Alya silver-steel
+    m = band(h, 230, 345) & (s > 0.06); return np.where(m, 228, h), np.where(m, s * 0.32, s), v
+def to_ice(h, s, v):             # diamond: cyan -> soft ice blue
+    m = band(h, 150, 205) & (s > 0.15); return np.where(m, 196, h), np.where(m, s * 0.72, s), np.where(m, np.minimum(1, v * 1.08), v)
+def violet_to_red(h, s, v):      # leftover violet/cyan accent glints -> ribbon red
+    m = band(h, 255, 325) & (s > 0.3); return np.where(m, 352, h), np.where(m, s * 0.85, s), v
+def crystal(h, s, v):            # magenta crystal -> ice blue, red runes stay red
+    m = band(h, 250, 335) & (s > 0.12); return np.where(m, 196, h), np.where(m, s * 0.75, s), np.where(m, np.minimum(1, v * 1.1), v)
+def anchor(h, s, v):             # purple -> deep/ice blue; yellow glow -> ribbon red
+    m = band(h, 240, 335) & (s > 0.12); y = band(h, 20, 65) & (s > 0.25)
+    h = np.where(m, 205, np.where(y, 354, h)); s = np.where(m, s * 0.8, s); return h, s, v
+def heart_red(h, s, v):
+    m = (band(h, 0, 25) | band(h, 335, 360)) & (s > 0.3); return np.where(m, 352, h), np.where(m, s * 0.82, s), v
+def armor_silver(h, s, v):
+    m = s > 0.08; return np.where(m, 228, h), np.where(m, s * 0.2, s), np.where(m, np.minimum(1, v * 1.12), v)
+
+for f in os.listdir(path("item")):
+    if not f.endswith(".png") or f in ("totem_of_undying.png", "totem_pop.png", "ender_pearl.png", "golden_apple.png", "enchanted_golden_apple.png"):
+        continue
+    rel = "item/" + f
+    if f.startswith("netherite_"): hsv_edit(rel, to_silver)
+    elif f.startswith("diamond_"): hsv_edit(rel, to_ice)
+    elif f == "end_crystal.png": hsv_edit(rel, crystal)
+    elif not f.startswith(("amethyst", "potion", "splash_potion", "lingering_potion", "tipped_arrow")): hsv_edit(rel, violet_to_red)
+for f in ("entity/end_crystal/end_crystal.png", "entity/end_crystal/end_crystal_beam.png"): hsv_edit(f, crystal)
+for f in os.listdir(path("entity/equipment/humanoid")): (hsv_edit("entity/equipment/humanoid/" + f, to_ice) if f.startswith("diamond") else hsv_edit("entity/equipment/humanoid/" + f, to_silver) if f.startswith("netherite") else None)
+for f in os.listdir(path("entity/equipment/humanoid_leggings")): (hsv_edit("entity/equipment/humanoid_leggings/" + f, to_ice) if f.startswith("diamond") else hsv_edit("entity/equipment/humanoid_leggings/" + f, to_silver) if f.startswith("netherite") else None)
+for f in os.listdir(path("block")):
+    if f.endswith(".png") and (f.startswith("respawn_anchor") or "obsidian" in f): hsv_edit("block/" + f, anchor)
+for f in os.listdir(path("gui/sprites/hud/heart")):
+    if f.endswith(".png"): hsv_edit("gui/sprites/hud/heart/" + f, heart_red)
+for f in ("armor_full.png", "armor_half.png"): hsv_edit("gui/sprites/hud/" + f, armor_silver)
 
 # ================= HUD (4x resolution, glassy) =================
 def hotbar():
@@ -206,26 +244,6 @@ xp = Image.fromarray(xg, "RGBA"); m = rrect((728, 20), [3, 4, 724, 15], 6, fill=
 ImageDraw.Draw(xp).line([(10, 6), (718, 6)], fill=(255, 255, 255, 120), width=2)
 save(xp, "gui/sprites/hud/experience_bar_progress.png")
 
-def heart(fill, shade, half=False):
-    S = 288; im = Image.new("RGBA", (S, S), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
-    def shape(dd, o, col):
-        dd.ellipse([20 + o, 34 + o, 152 - o, 166 - o], fill=col); dd.ellipse([136 + o, 34 + o, 268 - o, 166 - o], fill=col)
-        dd.polygon([(28 + o, 128), (260 - o, 128), (144, 262 - o * 1.4)], fill=col)
-    shape(d, 0, NAVY + (255,)); shape(d, 14, shade); shape(d, 26, fill)
-    d.ellipse([62, 70, 104, 106], fill=(255, 255, 255, 210))
-    if half:
-        dark = heart((54, 54, 72, 255), (40, 40, 56, 255)); dark = dark.resize((S, S))
-        im.paste(dark.crop((S // 2, 0, S, S)), (S // 2, 0))
-    return im.resize((36, 36), Image.LANCZOS) if not half else im.resize((36, 36), Image.LANCZOS)
-full = heart((236, 92, 112, 255), RIBBON + (255,))
-half = heart((236, 92, 112, 255), RIBBON + (255,), half=True)
-cont = heart((54, 54, 72, 255), (40, 40, 56, 255))
-for n, im in {"full": full, "full_blinking": full, "half": half, "half_blinking": half, "container": cont, "container_blinking": cont}.items():
-    save(im, f"gui/sprites/hud/heart/{n}.png")
-
-ch = Image.new("RGBA", (60, 60), (0, 0, 0, 0)); d = ImageDraw.Draw(ch)
-d.rectangle([28, 18, 31, 41], fill=(255, 255, 255, 255)); d.rectangle([18, 28, 41, 31], fill=(255, 255, 255, 255))
-save(ch, "gui/sprites/hud/crosshair.png")
 
 # ================= INVENTORY + CHEST (picture 4 behind dark glass) =================
 scr = Image.open(os.path.join(ART, "screen.jpg")).convert("RGB").rotate(90, expand=True)  # picture is sideways
@@ -277,30 +295,6 @@ save(title, "gui/title/background/panorama_overlay.png")
 face = cover(scr, 1024, 1024, (0.5, 0.3))
 for i in range(6): save(face, f"gui/title/background/panorama_{i}.png")
 
-# ================= FIRE: 1-2 px, blue =================
-def low_fire(cols):
-    im = Image.new("RGBA", (16, 64), (0, 0, 0, 0))
-    for f in range(4):
-        for x in range(16):
-            hgt = 2 if (x + f) % 3 == 0 else 1
-            for k in range(hgt): im.putpixel((x, 16 * f + 15 - k), cols[(x + f + k) % len(cols)] if k == 0 else cols[-1])
-    return im
-BLUE = [(40, 110, 255, 230), (74, 168, 255, 230), (200, 236, 255, 230)]
-CYAN = [(30, 200, 210, 230), (120, 240, 255, 230), (220, 255, 255, 230)]
-for n, c in [("fire_0", BLUE), ("fire_1", BLUE), ("soul_fire_0", CYAN), ("soul_fire_1", CYAN), ("campfire_fire", BLUE), ("soul_campfire_fire", CYAN)]:
-    save(low_fire(c), f"block/{n}.png"); meta(f"block/{n}.png", {"frametime": 3})
-
-# ================= PARTICLES: blank =================
-blank = Image.new("RGBA", (8, 8), (0, 0, 0, 0))
-names = ["critical_hit", "enchanted_hit", "damage", "heart", "angry", "bubble", "note", "drip_hang", "drip_fall", "drip_land",
-         "lava", "flame", "soul_fire_flame", "small_flame", "glint", "nautilus", "glow", "flash"]
-names += [f"bubble_pop_{i}" for i in range(5)] + [f"generic_{i}" for i in range(8)] + [f"splash_{i}" for i in range(4)]
-names += [f"effect_{i}" for i in range(8)] + [f"entity_effect_{i}" for i in range(8)] + [f"spell_{i}" for i in range(8)]
-names += [f"big_smoke_{i}" for i in range(12)] + [f"explosion_{i}" for i in range(16)] + [f"sweep_{i}" for i in range(8)]
-names += [f"spark_{i}" for i in range(8)] + [f"sga_{c}" for c in "abcdefghijklmnopqrstuvwxyz"]
-for n in sorted(set(names)): save(blank, f"particle/{n}.png")
-save(Image.new("RGBA", (64, 256), (0, 0, 0, 0)), "environment/rain.png")
-
 # ================= TOTEM POP SOUND: soft pop + sparkly bell arpeggio =================
 SR = 44100; dur = 1.6; n = int(SR * dur); t = np.arange(n) / SR; s = np.zeros(n)
 pe = np.exp(-t * 38); s += 0.7 * np.sin(2 * np.pi * (900 * t - 2600 * t * t) * (t < 0.12)) * pe          # bubbly "pop"
@@ -317,13 +311,14 @@ ogg = os.path.join(MC, "sounds/item/totem/use_totem.ogg"); os.makedirs(os.path.d
 subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav, "-c:a", "libvorbis", "-q:a", "6", ogg], check=True)
 os.remove(wav)
 
+
 # ================= PACK META =================
 with open(os.path.join(OUT, "pack.mcmeta"), "w") as f:
-    json.dump({"pack": {"pack_format": 75, "supported_formats": {"min_inclusive": 18, "max_inclusive": 99},
-                        "min_format": 18, "max_format": 99, "description": "§f§lAlya §c❤ §bPvP §7dark & clean"}}, f, indent=2)
+    json.dump({"pack": {"pack_format": 75, "min_format": 75, "max_format": 75,
+                        "description": "\u00a7f\u00a7lAlya \u00a7cx \u00a7bClearEdge \u00a78| \u00a77PvP 1.21.11"}}, f, indent=2)
 icon = Image.new("RGBA", (256, 256), NAVY + (255,)); icon.alpha_composite(square(totem, 256, 0.04)); icon.save(os.path.join(OUT, "pack.png"))
 
-zpath = os.path.join(ROOT, "AlyaPvP-1.21.11.zip")
+zpath = os.path.join(ROOT, "AlyaxClearEdge-1.21.11.zip")
 with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED) as z:
     for base, _, files in os.walk(OUT):
         for fn in files:

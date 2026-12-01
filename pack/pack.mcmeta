@@ -1,12 +1,8 @@
 {
   "pack": {
     "pack_format": 75,
-    "supported_formats": {
-      "min_inclusive": 18,
-      "max_inclusive": 99
-    },
-    "min_format": 18,
-    "max_format": 99,
-    "description": "\u00a7f\u00a7lAlya \u00a7c\u2764 \u00a7bPvP \u00a77dark & clean"
+    "min_format": 75,
+    "max_format": 75,
+    "description": "\u00a7f\u00a7lAlya \u00a7cx \u00a7bClearEdge \u00a78| \u00a77PvP 1.21.11"
   }
 }

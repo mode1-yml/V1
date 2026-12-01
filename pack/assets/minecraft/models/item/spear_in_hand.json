@@ -1,0 +1,74 @@
+{
+  "gui_light": "front",
+  "parent": "item/generated",
+  "display": {
+    "firstperson_righthand": {
+      "rotation": [
+        -20,
+        90,
+        -35
+      ],
+      "translation": [
+        3.13,
+        2.0,
+        0.13
+      ],
+      "scale": [
+        1.088,
+        1.088,
+        0.544
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        -20,
+        -90,
+        35
+      ],
+      "translation": [
+        3.13,
+        2.0,
+        0.13
+      ],
+      "scale": [
+        1.088,
+        1.088,
+        0.544
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        5,
+        270,
+        -40
+      ],
+      "translation": [
+        0,
+        2,
+        2
+      ],
+      "scale": [
+        1.53,
+        1.53,
+        0.765
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        5,
+        -270,
+        40
+      ],
+      "translation": [
+        0,
+        2,
+        2
+      ],
+      "scale": [
+        1.53,
+        1.53,
+        0.765
+      ]
+    }
+  }
+}
