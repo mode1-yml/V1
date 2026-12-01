@@ -1,12 +1,12 @@
 {
   "pack": {
     "pack_format": 75,
-    "min_format": 69,
+    "supported_formats": {
+      "min_inclusive": 18,
+      "max_inclusive": 99
+    },
+    "min_format": 18,
     "max_format": 99,
-    "supported_formats": [
-      69,
-      99
-    ],
-    "description": "\u00a7bAlya Frost PvP \u00a77\u2726 dark & clean"
+    "description": "\u00a7f\u00a7lAlya \u00a7c\u2764 \u00a7bPvP \u00a77dark & clean"
   }
 }

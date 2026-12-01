@@ -1,11 +1,15 @@
-# Alya Frost PvP — dark & clean (Minecraft 1.21.11)
+# Alya PvP — Minecraft 1.21.11
 
-Drop `AlyaFrostPvP-1.21.11.zip` into `.minecraft/resourcepacks`.
+Drop `AlyaPvP-1.21.11.zip` into `.minecraft/resourcepacks`.
 
-- **Items:** chibi silver-haired totem with a blue ribbon, golden apple with a frosty leaf, silver/sapphire swords (iron, diamond, netherite), snowflake ender pearl.
-- **HUD:** pink hearts, gold-apple hunger, silver armour, a tiny crosshair, a dark see-through hotbar with thin blue slots, a selector with a pink sparkle, and a blue XP bar.
-- **Inventory / chests:** dark panels with blue slot outlines and light tabs so titles stay readable.
-- **Particles:** crit, sweep, damage, potion, smoke, splash, explosion, and other particles blanked; rain streaks removed. Set Particles to *Minimal* in-game for the rest.
-- **Fire:** 1–2 px tall, blue (soul fire is cyan). The on-screen burning overlay is nearly invisible.
+- **Totem:** cut-out chibi Alya. The pop animation shows a different Alya picture, drawn smaller and a little below the middle.
+- **Totem pop sound:** replaced with a soft pop and a sparkly bell chime.
+- **Ender pearl:** an animated wobble with a twinkle.
+- **Golden apples, swords:** drawn to match her red ribbon, with an animated shine.
+- **HUD:** a glassy dark hotbar, an animated sparkle selector, red hearts, a blue-to-lavender XP bar and a tiny crosshair.
+- **Inventory / chests:** dark glass over Alya art.
+- **Title screen:** an Alya background.
+- **Fire:** 1–2 px tall and blue.
+- **Particles:** most are blanked and rain is removed. Set Particles to *Minimal* in-game for the rest.
 
-Rebuild: `python3 tools/build.py`. To use your own picture: `python3 tools/img2tex.py pic.png <target texture path>`.
+Source pictures are in `art/`. Rebuild with `python3 tools/build.py`.
