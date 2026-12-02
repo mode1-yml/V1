@@ -1,78 +1,46 @@
 # Texture Studio
 
-A client-side Fabric mod for Minecraft **1.21.11** that lets you edit textures in-game, from the
-game itself or from any resource pack, and copy textures from one pack to another.
+A client-side Fabric mod for Minecraft **1.21.11**: search an item, see its texture from every
+resource pack you have side by side, use the one you like, or draw your own, right in game.
 
 ## Install
 
 1. Install [Fabric Loader](https://fabricmc.net/use/) for Minecraft 1.21.11.
 2. Put **Fabric API** (for 1.21.11) and `texture-studio-1.0.0+mc1.21.11.jar` in your `mods` folder.
 
-## Open it
+## How to use
 
-- In a world: press **K** (rebind it in Options > Controls > Key Binds > Texture Studio).
-- From the main menu: Options > Resource Packs > **Texture Studio** button (top left).
+1. Press **K** in game (the item in your hand is picked for you), or open
+   Options > Resource Packs > **Texture Studio** from the main menu.
+2. Type in the search box (for example `apple` or `sword`) and click an item.
+3. On the right you see that item from **every pack you have installed** (turned on or off) and
+   the default Minecraft one. Animated ones move. A green tick marks the one in use now.
+4. Click a picture, then:
+   - **Use this one**: puts it in your game straight away (double-click a picture does the same).
+   - **Edit**: opens the drawing screen with that picture.
+   - **Reset**: back to how your packs had it.
 
-## Browse & edit
+Your choices and drawings are saved in a pack called **Texture Studio Edits** in your
+`resourcepacks` folder. It sits on top of your other packs and your own packs are never changed,
+so you can share or zip it like any pack.
 
-- **From:** picks where textures come from. "Active game textures" is what you see in game right
-  now (the column on the right shows which pack each one comes from), or pick any single pack,
-  even one that's turned off.
-- **Show:** filters by Items, Blocks, Entities, GUI, Particles, Other or All. Type to search.
-- Click a texture to preview it, double-click (or **Edit**) to open the editor.
-- **Edit held item** jumps straight to the item in your main hand.
+## Drawing
 
-### Editor
+- **Draw**, **Erase**, **Fill**, **Pick colour** (take a colour from the picture).
+- Right-click always erases. Mouse wheel zooms, middle mouse moves the picture.
+- **Undo** / **Redo** (Ctrl+Z / Ctrl+Y).
+- Colours: the colour square and rainbow bar, the colours already in the texture, or basic colours.
+- Animated textures: **All frames** (default) draws on every frame at once; switch to
+  **One frame** and use **<** **>** to draw frame by frame.
+- **Save** puts it in the game; **Cancel** leaves without saving.
 
-| Action | How |
-| --- | --- |
-| Draw | Left mouse with **Pencil** (B) |
-| Erase | Right mouse, or **Eraser** (E) |
-| Fill an area | **Fill** (G) |
-| Pick a colour from the texture | **Picker** (I), or Alt + click |
-| Zoom / move | Mouse wheel / middle-mouse drag, **0** resets |
-| Undo / redo | Ctrl+Z / Ctrl+Y (or Ctrl+Shift+Z) |
-| Save | Ctrl+S or **Save** |
-| Animated textures | **< Frame / Frame >** (or arrow keys); **Copy prev** copies the previous frame |
-| Symmetric drawing | **Mirror** (M) |
-| Whole-texture tools | Flip H/V, Rotate, Hue -/+, Darker/Lighter, Clear (current frame) |
+## Extras
 
-Colours: drag in the square (saturation/brightness), the rainbow bar (hue) and the checkered bar
-(transparency), or type a hex code like `#FFAA00` or `#80FFAA00` (with alpha). "Recent" keeps
-the colours you used; "In texture" lists the colours already in the texture.
-
-**From:** (top right) switches between every enabled pack that has this texture, so you can
-start from another pack's version.
-
-### Where saves go
-
-**Save to:** picks the target:
-
-- **Texture Studio Edits** (default): a folder pack the mod creates in your `resourcepacks`
-  folder and keeps on top of your other packs. Your original packs are never touched, and you
-  can share or zip this folder like any other pack.
-- **A folder pack**: written straight into that pack.
-- **A zip pack**: Minecraft keeps zips open (and Windows locks open files), so the mod never
-  rewrites a zip. The first save extracts it once into `<name>_editable/`, which takes the zip's
-  place in your pack list; all later saves go there. The original zip stays as a backup.
-
-Textures reload automatically after saving.
-
-## Copy textures between packs
-
-1. **From:** any pack (including the default Minecraft textures).
-2. **To:** the edits pack or any pack in your resourcepacks folder (zips work as above).
-3. Tick textures (Items are shown by default; the category button switches), or use **All** /
-   **x** to tick or untick everything shown.
-4. **Copy**: the png and its animation file (`.png.mcmeta`) are copied. If the source texture
-   isn't animated, a stale animation file in the target is removed so it doesn't break.
+- **All textures...**: every texture (GUI, particles, blocks, mobs...), not only items.
+- **Copy to a pack...**: tick many textures in one pack and copy them into another pack.
+  Zip packs are never rewritten: the first copy into a zip makes an editable folder copy
+  (`<name>_editable`) that takes the zip's place in your pack list.
 
 ## Build from source
 
-Requires JDK 21.
-
-```
-./gradlew build
-```
-
-The jar is in `build/libs/`.
+Requires JDK 21: `./gradlew build`, the jar is in `build/libs/`.

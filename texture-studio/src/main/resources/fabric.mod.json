@@ -3,15 +3,22 @@
   "id": "texturestudio",
   "version": "${version}",
   "name": "Texture Studio",
-  "description": "Edit any texture in-game (from any resource pack) and copy item textures between packs.",
-  "authors": ["mode1-yml"],
+  "description": "Search an item, compare its texture from every pack you have, use the one you like or draw your own, right in game.",
+  "authors": [
+    "mode1-yml"
+  ],
   "license": "MIT",
   "environment": "client",
-  "entrypoints": { "client": ["com.texturestudio.TextureStudioClient"] },
+  "entrypoints": {
+    "client": [
+      "com.texturestudio.TextureStudioClient"
+    ]
+  },
   "depends": {
     "fabricloader": ">=0.17.0",
     "minecraft": "~1.21.11",
     "java": ">=21",
     "fabric-api": "*"
-  }
+  },
+  "icon": "assets/texturestudio/icon.png"
 }

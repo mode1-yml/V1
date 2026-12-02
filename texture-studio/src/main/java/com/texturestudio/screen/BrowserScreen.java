@@ -36,7 +36,7 @@ public class BrowserScreen extends Screen {
     private TextFieldWidget search;
 
     public BrowserScreen(Screen parent) {
-        super(Text.literal("Texture Studio - Browse"));
+        super(Text.literal("Texture Studio - All textures"));
         this.parent = parent;
     }
 
@@ -81,7 +81,7 @@ public class BrowserScreen extends Screen {
                 .dimensions(px, height - 74, panelW, 20).build());
         addDrawableChild(ButtonWidget.builder(Text.literal("Edit held item"), b -> {
             if (client.player == null || client.player.getMainHandStack().isEmpty()) return;
-            var tex = HubScreen.guessTexture(net.minecraft.registry.Registries.ITEM.getId(client.player.getMainHandStack().getItem()));
+            var tex = StudioScreen.textureFor(net.minecraft.registry.Registries.ITEM.getId(client.player.getMainHandStack().getItem()));
             if (tex != null) client.setScreen(new EditorScreen(this, tex, PackIO.ACTIVE));
         }).dimensions(px, height - 51, panelW, 20).build());
         addDrawableChild(ButtonWidget.builder(Text.literal("Back"), b -> close())
