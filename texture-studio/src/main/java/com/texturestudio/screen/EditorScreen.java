@@ -450,11 +450,12 @@ public class EditorScreen extends Screen {
             Ui.label(ctx, textRenderer, fr, 8, 22 + 172, Ui.GRAY);
         }
         String help = !status.isEmpty() ? status : switch (tool) {
-            case DRAW -> "Click or drag to draw. Right-click erases.";
-            case ERASE -> "Click or drag to erase.";
-            case FILL -> "Click an area to fill it with your colour.";
-            case PICK -> "Click a pixel to take its colour.";
-        } + "  Wheel: zoom";
+            case DRAW -> "Drag to draw, right-click erases";
+            case ERASE -> "Drag to erase";
+            case FILL -> "Click an area to fill it";
+            case PICK -> "Click a pixel to take its colour";
+        };
+        if (status.isEmpty() && textRenderer.getWidth(help + "  (wheel: zoom)") <= areaW - 4) help += "  (wheel: zoom)";
         Ui.label(ctx, textRenderer, Ui.fit(textRenderer, help, areaW), areaX + 2, areaY + areaH + 4,
                 status.isEmpty() ? Ui.GRAY : statusColor);
     }
