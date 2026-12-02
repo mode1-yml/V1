@@ -19,7 +19,7 @@ resource pack you have side by side, use the one you like, or draw your own, rig
    inventory, **Placed** / **In hand** is what you see in the world (End Crystal, Trident, Shield,
    Chests, Conduit, Bell). Change the placed crystal on the **Placed** tab.
 4. Click a picture, then:
-   - **Use this one**: puts it in your game straight away (double-click a picture does the same).
+   - **Use it**: puts it in your game straight away (double-click a picture does the same).
    - **Edit**: opens the drawing screen with that picture.
    - **Reset**: back to how your packs had it.
 
