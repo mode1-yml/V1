@@ -37,6 +37,7 @@ public class StudioScreen extends Screen {
     private static final Identifier ICON = Identifier.of(TextureStudioClient.MOD_ID, "icon.png");
     private static final int CELL = 20;
     private static final int TILE = 36;
+    private static final int SLOT_W = 56, SLOT_H = TILE + 18;
 
     private record Entry(Item item, ItemStack stack, Identifier tex, String name, String idPath) {}
 
@@ -59,6 +60,7 @@ public class StudioScreen extends Screen {
     private String query = "";
     private boolean rescanAfterReload;
     private String status = "";
+    private long statusUntil;
     private int statusColor = Ui.GRAY;
 
     private int gx, gy, gw, gh, px, pw;
@@ -205,7 +207,7 @@ public class StudioScreen extends Screen {
         setStatus(message, Ui.OK);
     }
 
-    private void setStatus(String s, int c) { status = s; statusColor = c; }
+    private void setStatus(String s, int c) { status = s; statusColor = c; statusUntil = Util.getMeasuringTimeMs() + 5000; }
 
     private void refreshButtons() {
         if (useButton == null) return;
@@ -236,20 +238,24 @@ public class StudioScreen extends Screen {
 
         int bw = Math.max(40, (pw - 8) / 3);
         int by = height - 52;
-        useButton = addDrawableChild(ButtonWidget.builder(Text.literal("Use this one"), b -> useChosen())
+        useButton = addDrawableChild(ButtonWidget.builder(Text.literal("Use it"), b -> useChosen())
                 .dimensions(px, by, bw, 20).build());
         editButton = addDrawableChild(ButtonWidget.builder(Text.literal("Edit"), b -> editChosen())
                 .dimensions(px + bw + 4, by, bw, 20).build());
         resetButton = addDrawableChild(ButtonWidget.builder(Text.literal("Reset"), b -> resetToNormal())
                 .dimensions(px + 2 * (bw + 4), by, bw, 20).build());
 
-        int sb = 90, sy = height - 24;
+        useButton.setTooltip(net.minecraft.client.gui.tooltip.Tooltip.of(Text.literal("Use the picked texture in your game")));
+        resetButton.setTooltip(net.minecraft.client.gui.tooltip.Tooltip.of(Text.literal("Go back to how your packs show it")));
+        int sy = height - 24, half = (gw - 4) / 2;
         addDrawableChild(ButtonWidget.builder(Text.literal("All textures..."), b -> client.setScreen(new BrowserScreen(this)))
-                .dimensions(px, sy, sb, 20).build());
-        addDrawableChild(ButtonWidget.builder(Text.literal("Copy to a pack..."), b -> client.setScreen(new CopyScreen(this)))
-                .dimensions(px + sb + 4, sy, sb, 20).build());
+                .dimensions(gx, sy, half, 20).build())
+                .setTooltip(net.minecraft.client.gui.tooltip.Tooltip.of(Text.literal("Every texture: blocks, mobs, GUI, particles...")));
+        addDrawableChild(ButtonWidget.builder(Text.literal("Copy packs..."), b -> client.setScreen(new CopyScreen(this)))
+                .dimensions(gx + half + 4, sy, half, 20).build())
+                .setTooltip(net.minecraft.client.gui.tooltip.Tooltip.of(Text.literal("Copy many textures from one pack into another")));
         addDrawableChild(ButtonWidget.builder(Text.literal("Done"), b -> close())
-                .dimensions(width - 8 - 50, sy, 50, 20).build());
+                .dimensions(px, sy, pw, 20).build());
 
         filter();
         if (preselect != null) {
@@ -286,13 +292,13 @@ public class StudioScreen extends Screen {
         return i >= 0 && i < shown.size() ? shown.get(i) : null;
     }
 
-    private int tileCols() { return Math.max(1, (pw + 4) / (TILE + 8)); }
+    private int tileCols() { return Math.max(1, pw / SLOT_W); }
 
     private int tileAt(double mx, double my) {
         int ty = gy + 14;
         for (int i = 0; i < versions.size(); i++) {
-            int x = px + (i % tileCols()) * (TILE + 8), y = ty + (i / tileCols()) * (TILE + 14);
-            if (mx >= x && my >= y && mx < x + TILE + 4 && my < y + TILE + 12) return i;
+            int x = px + (i % tileCols()) * SLOT_W, y = ty + (i / tileCols()) * SLOT_H;
+            if (mx >= x && my >= y && mx < x + SLOT_W - 2 && my < y + SLOT_H - 2) return i;
         }
         return -1;
     }
@@ -355,6 +361,9 @@ public class StudioScreen extends Screen {
         ctx.fill(px - 4, gy - 2, width - 4, height - 56, Ui.PANEL);
         if (selected == null) {
             int y = gy + 10;
+            if (Util.getMeasuringTimeMs() < statusUntil) {
+                ctx.drawTextWithShadow(textRenderer, Ui.fit(textRenderer, status, pw - 4), px, height - 68, statusColor);
+            }
             for (String line : new String[]{"1. Search and click an item", "2. Pick the texture you like",
                     "3. \"Use this one\", or \"Edit\" it"}) {
                 ctx.drawTextWithShadow(textRenderer, Ui.fit(textRenderer, line, pw - 4), px, y, Ui.GRAY);
@@ -367,8 +376,9 @@ public class StudioScreen extends Screen {
             int hoverTile = tileAt(mouseX, mouseY);
             for (int i = 0; i < versions.size(); i++) {
                 Version v = versions.get(i);
-                int x = px + (i % tileCols()) * (TILE + 8), y = ty + (i / tileCols()) * (TILE + 14);
-                if (y + TILE + 14 > height - 70) break;
+                int sx = px + (i % tileCols()) * SLOT_W, y = ty + (i / tileCols()) * SLOT_H;
+                if (y + SLOT_H > height - 70) break;
+                int x = sx + (SLOT_W - 2 - (TILE + 4)) / 2;
                 boolean inUse = v.inUse();
                 int frame = v.img().frameCount() > 1 ? (int) (now / 100 % v.img().frameCount()) : 0;
                 ctx.fill(x, y, x + TILE + 4, y + TILE + 4, 0xFF202028);
@@ -377,14 +387,17 @@ public class StudioScreen extends Screen {
                 else if (i == hoverTile) Ui.box(ctx, x - 1, y - 1, TILE + 6, TILE + 6, 0xFFFFFFFF);
                 if (inUse) {
                     ctx.fill(x + TILE - 6, y + 1, x + TILE + 3, y + 10, 0xFF22AA44);
-                    ctx.drawText(textRenderer, "✔", x + TILE - 5, y + 2, 0xFFFFFFFF, false);
+                    ctx.drawText(textRenderer, "\u2714", x + TILE - 5, y + 2, 0xFFFFFFFF, false);
                 }
-                ctx.drawText(textRenderer, Ui.fit(textRenderer, shortName(v.label()), TILE + 6), x, y + TILE + 5,
+                String name = Ui.fit(textRenderer, shortName(v.label()), SLOT_W - 2);
+                ctx.drawText(textRenderer, name, sx + (SLOT_W - 2 - textRenderer.getWidth(name)) / 2, y + TILE + 6,
                         inUse ? Ui.OK : Ui.GRAY, false);
             }
             if (versions.isEmpty())
                 ctx.drawTextWithShadow(textRenderer, "No pack has this texture", px, ty, Ui.DIM);
-            if (chosen >= 0 && chosen < versions.size()) {
+            if (Util.getMeasuringTimeMs() < statusUntil) {
+                ctx.drawTextWithShadow(textRenderer, Ui.fit(textRenderer, status, pw - 4), px, height - 68, statusColor);
+            } else if (chosen >= 0 && chosen < versions.size()) {
                 Version v = versions.get(chosen);
                 String info = v.label() + (v.inUse() ? "  (in use)" : "")
                         + (v.img().frameCount() > 1 ? "  • animated" : "");
@@ -392,8 +405,6 @@ public class StudioScreen extends Screen {
                         v.inUse() ? Ui.OK : Ui.WHITE);
             }
         }
-        if (!status.isEmpty())
-            Ui.label(ctx, textRenderer, Ui.fit(textRenderer, status, gw), gx + 2, height - 18, statusColor);
         if (hover != null) ctx.drawTooltip(textRenderer, Text.literal(hover.name()), mouseX, mouseY);
         int ht = tileAt(mouseX, mouseY);
         if (selected != null && ht >= 0 && ht < versions.size())
@@ -401,9 +412,12 @@ public class StudioScreen extends Screen {
                     + (versions.get(ht).inUse() ? " (in use)" : "")), mouseX, mouseY);
     }
 
+    /** "ClearEdge_PvP_1.21.11_Fixed.zip" -> "ClearEdge", "Programmer Art" stays. */
     private static String shortName(String pack) {
         String s = pack;
-        if (s.endsWith(".zip")) s = s.substring(0, s.length() - 4);
+        if (s.toLowerCase(Locale.ROOT).endsWith(".zip")) s = s.substring(0, s.length() - 4);
+        int cut = s.indexOf('_');
+        if (cut >= 3) s = s.substring(0, cut);
         return s;
     }
 
