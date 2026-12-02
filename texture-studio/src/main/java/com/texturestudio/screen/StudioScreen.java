@@ -36,8 +36,8 @@ import java.util.Locale;
 public class StudioScreen extends Screen {
     private static final Identifier ICON = Identifier.of(TextureStudioClient.MOD_ID, "icon.png");
     private static final int CELL = 20;
-    private static final int TILE = 36;
-    private static final int SLOT_W = 56, SLOT_H = TILE + 18;
+    /** Tile picture size; shrinks (36 -> 24) when there are many versions or little room. */
+    private int tile = 36, slotW = 56, slotH = 54, tileScroll;
 
     /** One texture file of an item: the inventory icon, or what you see placed / in your hand. */
     private record Slot(String label, Identifier tex) {}
@@ -148,6 +148,7 @@ public class StudioScreen extends Screen {
     private void scanVersions() {
         closeVersions();
         chosen = -1;
+        tileScroll = 0;
         if (selected == null) return;
         Identifier tex = tex();
         inUsePack = client.getResourceManager().getResource(tex).map(Resource::getPackId).orElse("");
@@ -234,9 +235,17 @@ public class StudioScreen extends Screen {
             PackIO.TexData d = PackIO.read(v.packId(), v.from());
             PackIO.ensureEditsPack();
             PackIO.writeTexture(PackIO.editsRoot(), tex(), d.png(), d.mcmeta());
+            String msg = "Now using: " + v.label();
+            if (!v.from().equals(tex()) && PackIO.EDITS_ID.equals(v.packId())) {
+                // It was your picture saved into the wrong file: move it, so that file is fixed too.
+                Files.deleteIfExists(PackIO.assetPath(PackIO.editsRoot(), v.from()));
+                PackIO.writeMcmeta(PackIO.editsRoot(), v.from(), null);
+                msg = "Moved your picture to " + slot().label().toLowerCase(Locale.ROOT) + "; the "
+                        + slotLabelOf(v.from()) + " is back to normal";
+            }
             PackIO.apply(PackIO.EDITS_ID);
             rescanAfterReload = true;
-            setStatus("Now using: " + v.label(), Ui.OK);
+            setStatus(msg, Ui.OK);
         } catch (Exception e) {
             TextureStudioClient.LOG.error("Could not apply texture", e);
             setStatus("Couldn't apply it: " + e.getMessage(), Ui.WARN);
@@ -355,7 +364,28 @@ public class StudioScreen extends Screen {
         return i >= 0 && i < shown.size() ? shown.get(i) : null;
     }
 
-    private int tileCols() { return Math.max(1, pw / SLOT_W); }
+    private int tileCols() { return Math.max(1, pw / slotW); }
+
+    private int tileAreaBottom() { return height - 72; }
+
+    private int visibleTileRows() { return Math.max(1, (tileAreaBottom() - tilesTop()) / slotH); }
+
+    private int maxTileScroll() {
+        return Math.max(0, (versions.size() + tileCols() - 1) / tileCols() - visibleTileRows());
+    }
+
+    /** Picks the biggest tile size at which every version fits; scrolling covers the rest. */
+    private void layoutTiles() {
+        int avail = tileAreaBottom() - tilesTop();
+        for (int t = 36; t >= 24; t -= 4) {
+            tile = t;
+            slotW = Math.max(48, t + 20);
+            slotH = t + 18;
+            int cols = Math.max(1, pw / slotW), rows = Math.max(1, avail / slotH);
+            if (cols * rows >= versions.size()) break;
+        }
+        tileScroll = Math.max(0, Math.min(tileScroll, maxTileScroll()));
+    }
 
     private boolean hasTabs() { return selected != null && selected.slots().size() > 1; }
 
@@ -378,10 +408,14 @@ public class StudioScreen extends Screen {
     }
 
     private int tileAt(double mx, double my) {
+        if (selected == null) return -1;
+        layoutTiles();
         int ty = tilesTop();
         for (int i = 0; i < versions.size(); i++) {
-            int x = px + (i % tileCols()) * SLOT_W, y = ty + (i / tileCols()) * SLOT_H;
-            if (mx >= x && my >= y && mx < x + SLOT_W - 2 && my < y + SLOT_H - 2) return i;
+            int row = i / tileCols() - tileScroll;
+            if (row < 0 || row >= visibleTileRows()) continue;
+            int x = px + (i % tileCols()) * slotW, y = ty + row * slotH;
+            if (mx >= x && my >= y && mx < x + slotW - 2 && my < y + slotH - 2) return i;
         }
         return -1;
     }
@@ -416,6 +450,11 @@ public class StudioScreen extends Screen {
     public boolean mouseScrolled(double mx, double my, double h, double v) {
         if (mx >= gx && mx < gx + gw && my >= gy && my < gy + gh) {
             scroll = Math.max(0, Math.min(maxScroll(), scroll - (int) Math.signum(v) * 2));
+            return true;
+        }
+        if (selected != null && mx >= px && my >= tilesTop() && my < tileAreaBottom()) {
+            layoutTiles();
+            tileScroll = Math.max(0, Math.min(maxTileScroll(), tileScroll - (int) Math.signum(v)));
             return true;
         }
         return super.mouseScrolled(mx, my, h, v);
@@ -456,7 +495,7 @@ public class StudioScreen extends Screen {
                 ctx.drawTextWithShadow(textRenderer, Ui.fit(textRenderer, status, pw - 4), px, height - 68, statusColor);
             }
             for (String line : new String[]{"1. Search and click an item", "2. Pick the texture you like",
-                    "3. \"Use this one\", or \"Edit\" it"}) {
+                    "3. \"Use it\", or \"Edit\" it"}) {
                 ctx.drawTextWithShadow(textRenderer, Ui.fit(textRenderer, line, pw - 4), px, y, Ui.GRAY);
                 y += 14;
             }
@@ -474,24 +513,31 @@ public class StudioScreen extends Screen {
             long now = Util.getMeasuringTimeMs();
             int ty = tilesTop();
             int hoverTile = tileAt(mouseX, mouseY);
+            layoutTiles();
             for (int i = 0; i < versions.size(); i++) {
                 Version v = versions.get(i);
-                int sx = px + (i % tileCols()) * SLOT_W, y = ty + (i / tileCols()) * SLOT_H;
-                if (y + SLOT_H > height - 70) break;
-                int x = sx + (SLOT_W - 2 - (TILE + 4)) / 2;
+                int row = i / tileCols() - tileScroll;
+                if (row < 0 || row >= visibleTileRows()) continue;
+                int sx = px + (i % tileCols()) * slotW, y = ty + row * slotH;
+                int x = sx + (slotW - 2 - (tile + 4)) / 2;
                 boolean inUse = v.inUse();
                 int frame = v.img().frameCount() > 1 ? (int) (now / 100 % v.img().frameCount()) : 0;
-                ctx.fill(x, y, x + TILE + 4, y + TILE + 4, 0xFF202028);
-                Ui.preview(ctx, v.tex(), v.img(), x + 2, y + 2, TILE, TILE, frame);
-                if (i == chosen) Ui.box(ctx, x - 1, y - 1, TILE + 6, TILE + 6, Ui.ACCENT);
-                else if (i == hoverTile) Ui.box(ctx, x - 1, y - 1, TILE + 6, TILE + 6, 0xFFFFFFFF);
+                ctx.fill(x, y, x + tile + 4, y + tile + 4, 0xFF202028);
+                Ui.preview(ctx, v.tex(), v.img(), x + 2, y + 2, tile, tile, frame);
+                if (i == chosen) Ui.box(ctx, x - 1, y - 1, tile + 6, tile + 6, Ui.ACCENT);
+                else if (i == hoverTile) Ui.box(ctx, x - 1, y - 1, tile + 6, tile + 6, 0xFFFFFFFF);
                 if (inUse) {
-                    ctx.fill(x + TILE - 6, y + 1, x + TILE + 3, y + 10, 0xFF22AA44);
-                    ctx.drawText(textRenderer, "\u2714", x + TILE - 5, y + 2, 0xFFFFFFFF, false);
+                    ctx.fill(x + tile - 6, y + 1, x + tile + 3, y + 10, 0xFF22AA44);
+                    ctx.drawText(textRenderer, "\u2714", x + tile - 5, y + 2, 0xFFFFFFFF, false);
                 }
-                String name = Ui.fit(textRenderer, shortName(v.label()), SLOT_W - 2);
-                ctx.drawText(textRenderer, name, sx + (SLOT_W - 2 - textRenderer.getWidth(name)) / 2, y + TILE + 6,
+                String name = Ui.fit(textRenderer, shortName(v.label()), slotW - 2);
+                ctx.drawText(textRenderer, name, sx + (slotW - 2 - textRenderer.getWidth(name)) / 2, y + tile + 6,
                         inUse ? Ui.OK : Ui.GRAY, false);
+            }
+            if (maxTileScroll() > 0) {
+                int hidden = versions.size() - Math.min(versions.size(), (tileScroll + visibleTileRows()) * tileCols());
+                String more = tileScroll < maxTileScroll() ? "+" + hidden + " more (scroll)" : "scroll up for more";
+                ctx.drawText(textRenderer, more, width - 8 - textRenderer.getWidth(more), tileAreaBottom() - 1, Ui.ACCENT, false);
             }
             if (versions.isEmpty())
                 ctx.drawTextWithShadow(textRenderer, "No pack has this texture", px, ty, Ui.DIM);
