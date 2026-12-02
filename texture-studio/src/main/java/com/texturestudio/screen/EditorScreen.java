@@ -449,7 +449,7 @@ public class EditorScreen extends Screen {
         if (action.equals(confirmAction) && now < confirmUntil) return true;
         confirmAction = action;
         confirmUntil = now + 3000;
-        setStatus("Unsaved changes! Press " + action + " again to discard them.", Ui.WARN);
+        setStatus("Unsaved! " + action + " again to discard", Ui.WARN);
         return false;
     }
 
@@ -663,7 +663,7 @@ public class EditorScreen extends Screen {
         ctx.fill(areaX, areaY, areaX + areaW, areaY + areaH, 0xFF1A1A20);
         if (img != null) drawCanvas(ctx, mouseX, mouseY);
         drawPicker(ctx);
-        if (img != null) drawPreview(ctx);
+        if (img != null) drawPreview(ctx, mouseX, mouseY);
 
         String info = img == null ? "" :
                 (img.frameCount() > 1 ? "Frame " + (frame + 1) + "/" + img.frameCount() + "   " : "") + "Zoom " + fmtZoom();
@@ -763,11 +763,12 @@ public class EditorScreen extends Screen {
     }
 
     /** Live (animated) preview at 2x in the canvas corner, so it fits even on small windows. */
-    private void drawPreview(DrawContext ctx) {
+    private void drawPreview(DrawContext ctx, int mouseX, int mouseY) {
         int f = img.frameCount() > 1 ? (int) (Util.getMeasuringTimeMs() / 100 % img.frameCount()) : frame;
         float s = Math.min(2f, 40f / Math.max(img.frameWidth, img.frameHeight));
         int pw = Math.max(1, Math.round(img.frameWidth * s)), ph = Math.max(1, Math.round(img.frameHeight * s));
         int x = areaX + 3, y = areaY + 3;
+        if (inside(mouseX, mouseY, x - 8, y - 8, pw + 16, ph + 16)) return; // out of the way while drawing there
         ctx.fill(x - 3, y - 3, x + pw + 3, y + ph + 3, 0xE0101014);
         Ui.preview(ctx, tex, img, x, y, pw, ph, f);
     }
