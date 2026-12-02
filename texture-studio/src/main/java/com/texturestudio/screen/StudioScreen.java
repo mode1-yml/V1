@@ -39,13 +39,30 @@ public class StudioScreen extends Screen {
     private static final int TILE = 36;
     private static final int SLOT_W = 56, SLOT_H = TILE + 18;
 
-    private record Entry(Item item, ItemStack stack, Identifier tex, String name, String idPath) {}
+    /** One texture file of an item: the inventory icon, or what you see placed / in your hand. */
+    private record Slot(String label, Identifier tex) {}
 
-    /** One tile. packId is where the picture is read from; label is what the player sees. */
-    private record Version(String packId, String label, boolean inUse, TexImage img, DynTex tex) {
-        Version withLabel(String l) { return new Version(packId, l, inUse, img, tex); }
-        Version markInUse() { return new Version(packId, label, true, img, tex); }
+    private record Entry(Item item, ItemStack stack, List<Slot> slots, String name, String idPath) {}
+
+    /**
+     * One tile. packId + from say where the picture is read; label is what the player sees.
+     * from differs from the slot's file only for a picture that was saved into the wrong file.
+     */
+    private record Version(String packId, Identifier from, String label, boolean inUse, TexImage img, DynTex tex) {
+        Version withLabel(String l) { return new Version(packId, from, l, inUse, img, tex); }
+        Version markInUse() { return new Version(packId, from, label, true, img, tex); }
     }
+
+    /** Items whose look in the world comes from an entity texture instead of (or as well as) the icon. */
+    private static final java.util.Map<String, String[]> WORLD_TEXTURES = java.util.Map.of(
+            "end_crystal", new String[]{"Placed", "textures/entity/end_crystal/end_crystal.png"},
+            "trident", new String[]{"In hand", "textures/entity/trident.png"},
+            "shield", new String[]{"In hand", "textures/entity/shield_base_nopattern.png"},
+            "chest", new String[]{"Placed", "textures/entity/chest/normal.png"},
+            "trapped_chest", new String[]{"Placed", "textures/entity/chest/trapped.png"},
+            "ender_chest", new String[]{"Placed", "textures/entity/chest/ender.png"},
+            "conduit", new String[]{"Placed", "textures/entity/conduit/base.png"},
+            "bell", new String[]{"Placed", "textures/entity/bell/bell_body.png"});
 
     private static List<Entry> allItems;
 
@@ -55,6 +72,9 @@ public class StudioScreen extends Screen {
     private final List<Version> versions = new ArrayList<>();
     private Entry selected;
     private int chosen = -1;
+    private int slotIndex;
+    /** Frame size of the default Minecraft picture for the open slot; other shapes don't fit it. */
+    private int expectW, expectH;
     private String inUsePack = "";
     private int scroll;
     private String query = "";
@@ -86,19 +106,28 @@ public class StudioScreen extends Screen {
 
     private static List<Entry> allItems() {
         if (allItems == null) {
+            var rm = MinecraftClient.getInstance().getResourceManager();
             List<Entry> out = new ArrayList<>();
             for (Item item : Registries.ITEM) {
                 if (item == Items.AIR) continue;
                 Identifier id = Registries.ITEM.getId(item);
-                Identifier tex = textureFor(id);
-                if (tex == null) continue;
+                List<Slot> slots = new ArrayList<>();
+                Identifier icon = textureFor(id);
+                if (icon != null) slots.add(new Slot(icon.getPath().startsWith("textures/block/") ? "Block" : "Icon", icon));
+                String[] world = "minecraft".equals(id.getNamespace()) ? WORLD_TEXTURES.get(id.getPath()) : null;
+                if (world != null && rm.getResource(id.withPath(world[1])).isPresent())
+                    slots.add(new Slot(world[0], id.withPath(world[1])));
+                if (slots.isEmpty()) continue;
                 ItemStack stack = new ItemStack(item);
-                out.add(new Entry(item, stack, tex, stack.getName().getString(), id.getPath()));
+                out.add(new Entry(item, stack, List.copyOf(slots), stack.getName().getString(), id.getPath()));
             }
             allItems = out;
         }
         return allItems;
     }
+
+    private Slot slot() { return selected.slots().get(Math.min(slotIndex, selected.slots().size() - 1)); }
+    private Identifier tex() { return slot().tex(); }
 
     private void filter() {
         shown.clear();
@@ -111,47 +140,74 @@ public class StudioScreen extends Screen {
 
     private void select(Entry e) {
         selected = e;
+        slotIndex = 0;
         scanVersions();
     }
 
-    /** Reads this item's texture from every installed pack (on or off), skipping exact duplicates. */
+    /** Reads the open slot's texture from every installed pack (on or off), skipping exact duplicates. */
     private void scanVersions() {
         closeVersions();
         chosen = -1;
         if (selected == null) return;
-        Identifier tex = selected.tex();
+        Identifier tex = tex();
         inUsePack = client.getResourceManager().getResource(tex).map(Resource::getPackId).orElse("");
-        for (ResourcePackProfile p : PackIO.allProfiles()) {
-            try (ResourcePack pack = p.createResourcePack()) {
-                if (pack.open(ResourceType.CLIENT_RESOURCES, tex) == null) continue;
-                PackIO.TexData d = PackIO.readFrom(pack, tex);
-                TexImage img = TexImage.fromPng(d.png(), d.mcmeta());
-                boolean inUse = p.getId().equals(inUsePack);
-                String label = PackIO.EDITS_ID.equals(p.getId()) ? "Your edit" : PackIO.displayName(p.getId()).getString();
-                int dup = -1;
-                for (int i = 0; i < versions.size(); i++) {
-                    TexImage o = versions.get(i).img();
-                    if (o.width == img.width && o.height == img.height && Arrays.equals(o.px, img.px)) dup = i;
-                }
-                if (dup >= 0) {
-                    // Same picture as a tile already listed: keep one tile. A copy sitting in the
-                    // edits pack is named after the pack it came from.
-                    Version v = versions.get(dup);
-                    if (PackIO.EDITS_ID.equals(v.packId())) v = v.withLabel(label);
-                    if (inUse) v = v.markInUse();
-                    versions.set(dup, v);
-                    continue;
-                }
-                DynTex dt = new DynTex("version_" + versions.size());
-                dt.update(img);
-                versions.add(new Version(p.getId(), label, inUse, img, dt));
-            } catch (Exception ex) {
-                TextureStudioClient.LOG.warn("Could not read {} from {}", tex, p.getId(), ex);
-            }
+        expectW = expectH = 0;
+        for (ResourcePackProfile p : PackIO.allProfiles())
+            addVersion(p, tex, false);
+        // A picture made for this slot but saved into the item's other file by mistake
+        // (e.g. a placed-crystal picture saved as the crystal icon) is offered here too.
+        for (Slot other : selected.slots()) {
+            if (other.tex().equals(tex)) continue;
+            for (ResourcePackProfile p : PackIO.allProfiles()) addVersion(p, other.tex(), true);
         }
         for (int i = 0; i < versions.size(); i++) if (versions.get(i).inUse()) chosen = i;
         if (chosen < 0 && !versions.isEmpty()) chosen = 0;
         refreshButtons();
+    }
+
+    private void addVersion(ResourcePackProfile p, Identifier from, boolean misplacedOnly) {
+        try (ResourcePack pack = p.createResourcePack()) {
+            if (pack.open(ResourceType.CLIENT_RESOURCES, from) == null) return;
+            PackIO.TexData d = PackIO.readFrom(pack, from);
+            TexImage img = TexImage.fromPng(d.png(), d.mcmeta());
+            if (!misplacedOnly && ("vanilla".equals(p.getId()) || expectW == 0)) {
+                expectW = img.frameWidth;
+                expectH = img.frameHeight;
+            }
+            if (misplacedOnly && !fits(img)) return;
+            boolean inUse = !misplacedOnly && p.getId().equals(inUsePack);
+            String label = PackIO.EDITS_ID.equals(p.getId()) ? "Your edit" : PackIO.displayName(p.getId()).getString();
+            if (misplacedOnly) label += " (" + slotLabelOf(from) + " file)";
+            int dup = -1;
+            for (int i = 0; i < versions.size(); i++) {
+                TexImage o = versions.get(i).img();
+                if (o.width == img.width && o.height == img.height && Arrays.equals(o.px, img.px)) dup = i;
+            }
+            if (dup >= 0) {
+                // Same picture as a tile already listed: keep one tile. A copy sitting in the
+                // edits pack is named after the pack it came from.
+                Version v = versions.get(dup);
+                if (PackIO.EDITS_ID.equals(v.packId()) && !misplacedOnly) v = v.withLabel(label);
+                if (inUse) v = v.markInUse();
+                versions.set(dup, v);
+                return;
+            }
+            DynTex dt = new DynTex("version_" + versions.size());
+            dt.update(img);
+            versions.add(new Version(p.getId(), from, label, inUse, img, dt));
+        } catch (Exception ex) {
+            TextureStudioClient.LOG.warn("Could not read {} from {}", from, p.getId(), ex);
+        }
+    }
+
+    private String slotLabelOf(Identifier tex) {
+        for (Slot s : selected.slots()) if (s.tex().equals(tex)) return s.label().toLowerCase(Locale.ROOT);
+        return "other";
+    }
+
+    /** Same frame shape as the default picture for this slot (any resolution). */
+    private boolean fits(TexImage img) {
+        return expectW == 0 || (long) img.frameWidth * expectH == (long) img.frameHeight * expectW;
     }
 
     private void closeVersions() {
@@ -160,7 +216,7 @@ public class StudioScreen extends Screen {
     }
 
     private boolean hasEdit() {
-        return selected != null && Files.exists(PackIO.assetPath(PackIO.editsRoot(), selected.tex()));
+        return selected != null && Files.exists(PackIO.assetPath(PackIO.editsRoot(), tex()));
     }
 
     // ------------------------------------------------------------ actions
@@ -169,10 +225,15 @@ public class StudioScreen extends Screen {
         if (selected == null || chosen < 0) return;
         Version v = versions.get(chosen);
         if (v.inUse()) return;
+        if (!fits(v.img())) {
+            setStatus("That picture is " + v.img().frameWidth + "x" + v.img().frameHeight + ", it doesn't fit the "
+                    + slot().label().toLowerCase(Locale.ROOT) + " (" + expectW + "x" + expectH + " shape)", Ui.WARN);
+            return;
+        }
         try {
-            PackIO.TexData d = PackIO.read(v.packId(), selected.tex());
+            PackIO.TexData d = PackIO.read(v.packId(), v.from());
             PackIO.ensureEditsPack();
-            PackIO.writeTexture(PackIO.editsRoot(), selected.tex(), d.png(), d.mcmeta());
+            PackIO.writeTexture(PackIO.editsRoot(), tex(), d.png(), d.mcmeta());
             PackIO.apply(PackIO.EDITS_ID);
             rescanAfterReload = true;
             setStatus("Now using: " + v.label(), Ui.OK);
@@ -185,8 +246,8 @@ public class StudioScreen extends Screen {
     private void resetToNormal() {
         if (!hasEdit()) return;
         try {
-            Files.deleteIfExists(PackIO.assetPath(PackIO.editsRoot(), selected.tex()));
-            PackIO.writeMcmeta(PackIO.editsRoot(), selected.tex(), null);
+            Files.deleteIfExists(PackIO.assetPath(PackIO.editsRoot(), tex()));
+            PackIO.writeMcmeta(PackIO.editsRoot(), tex(), null);
             PackIO.apply(PackIO.EDITS_ID);
             rescanAfterReload = true;
             setStatus(selected.name() + " is back to normal", Ui.OK);
@@ -198,7 +259,9 @@ public class StudioScreen extends Screen {
     private void editChosen() {
         if (selected == null || chosen < 0) return;
         Version v = versions.get(chosen);
-        client.setScreen(new EditorScreen(this, selected.tex(), v.packId(), selected.name(), v.label()));
+        client.setScreen(new EditorScreen(this, tex(), v.packId(), v.from(),
+                selected.name() + (selected.slots().size() > 1 ? " (" + slot().label().toLowerCase(Locale.ROOT) + ")" : ""),
+                v.label()));
     }
 
     /** Called by the editor after it saved, so the tiles show the new picture. */
@@ -212,7 +275,7 @@ public class StudioScreen extends Screen {
     private void refreshButtons() {
         if (useButton == null) return;
         boolean has = chosen >= 0 && chosen < versions.size();
-        useButton.active = has && !versions.get(chosen).inUse();
+        useButton.active = has && !versions.get(chosen).inUse() && fits(versions.get(chosen).img());
         editButton.active = has;
         resetButton.active = hasEdit();
     }
@@ -294,8 +357,28 @@ public class StudioScreen extends Screen {
 
     private int tileCols() { return Math.max(1, pw / SLOT_W); }
 
+    private boolean hasTabs() { return selected != null && selected.slots().size() > 1; }
+
+    private int tilesTop() { return gy + (hasTabs() ? 30 : 14); }
+
+    /** Tab i as {x, y, w, h}: "Icon" / "Placed" / "In hand" switches between an item's texture files. */
+    private int[] tabRect(int i) {
+        int x = px;
+        for (int k = 0; k < i; k++) x += textRenderer.getWidth(selected.slots().get(k).label()) + 14;
+        return new int[]{x, gy + 13, textRenderer.getWidth(selected.slots().get(i).label()) + 10, 13};
+    }
+
+    private int tabAt(double mx, double my) {
+        if (!hasTabs()) return -1;
+        for (int i = 0; i < selected.slots().size(); i++) {
+            int[] t = tabRect(i);
+            if (mx >= t[0] && my >= t[1] && mx < t[0] + t[2] && my < t[1] + t[3]) return i;
+        }
+        return -1;
+    }
+
     private int tileAt(double mx, double my) {
-        int ty = gy + 14;
+        int ty = tilesTop();
         for (int i = 0; i < versions.size(); i++) {
             int x = px + (i % tileCols()) * SLOT_W, y = ty + (i / tileCols()) * SLOT_H;
             if (mx >= x && my >= y && mx < x + SLOT_W - 2 && my < y + SLOT_H - 2) return i;
@@ -309,6 +392,14 @@ public class StudioScreen extends Screen {
         Entry e = entryAt(click.x(), click.y());
         if (e != null) {
             if (e != selected) select(e);
+            return true;
+        }
+        int tab = tabAt(click.x(), click.y());
+        if (tab >= 0) {
+            if (tab != slotIndex) {
+                slotIndex = tab;
+                scanVersions();
+            }
             return true;
         }
         int t = tileAt(click.x(), click.y());
@@ -371,8 +462,17 @@ public class StudioScreen extends Screen {
             }
         } else {
             ctx.drawTextWithShadow(textRenderer, Ui.fit(textRenderer, selected.name(), pw - 4), px, gy + 2, Ui.WHITE);
+            if (hasTabs()) {
+                for (int i = 0; i < selected.slots().size(); i++) {
+                    int[] t = tabRect(i);
+                    boolean on = i == slotIndex, hov = tabAt(mouseX, mouseY) == i;
+                    ctx.fill(t[0], t[1], t[0] + t[2], t[1] + t[3], on ? 0xFF2A6F86 : hov ? 0xFF3A3A48 : 0xFF26262E);
+                    Ui.box(ctx, t[0], t[1], t[2], t[3], on ? Ui.ACCENT : 0xFF50505C);
+                    ctx.drawText(textRenderer, selected.slots().get(i).label(), t[0] + 5, t[1] + 3, on ? Ui.WHITE : Ui.GRAY, false);
+                }
+            }
             long now = Util.getMeasuringTimeMs();
-            int ty = gy + 14;
+            int ty = tilesTop();
             int hoverTile = tileAt(mouseX, mouseY);
             for (int i = 0; i < versions.size(); i++) {
                 Version v = versions.get(i);

@@ -36,6 +36,7 @@ public class EditorScreen extends Screen {
 
     private final Screen parent;
     private final Identifier texId;
+    private final Identifier loadId;
     private final String source;
     private final String itemName;
     private final String fromLabel;
@@ -68,9 +69,15 @@ public class EditorScreen extends Screen {
 
     /** From the main screen: one item's texture as found in one pack. */
     public EditorScreen(Screen parent, Identifier texId, String source, String itemName, String fromLabel) {
+        this(parent, texId, source, texId, itemName, fromLabel);
+    }
+
+    /** Edits the picture stored at {@code loadId} in {@code source} and saves it as {@code texId}. */
+    public EditorScreen(Screen parent, Identifier texId, String source, Identifier loadId, String itemName, String fromLabel) {
         super(Text.literal("Texture Studio - Draw"));
         this.parent = parent;
         this.texId = texId;
+        this.loadId = loadId;
         this.source = source;
         this.itemName = itemName;
         this.fromLabel = fromLabel;
@@ -86,7 +93,7 @@ public class EditorScreen extends Screen {
 
     private void load() {
         try {
-            PackIO.TexData d = PackIO.read(source, texId);
+            PackIO.TexData d = PackIO.read(source, loadId);
             img = TexImage.fromPng(d.png(), d.mcmeta());
             tex.update(img);
         } catch (Exception e) {
