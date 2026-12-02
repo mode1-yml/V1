@@ -15,10 +15,17 @@ resource pack you have side by side, use the one you like, or draw your own, rig
 2. Type in the search box (for example `apple` or `sword`) and click an item.
 3. On the right you see that item from **every pack you have installed** (turned on or off) and
    the default Minecraft one. Animated ones move. A green tick marks the one in use now.
+   Some items have more than one texture file. They get tabs: **Icon** is the picture in your
+   inventory, **Placed** / **In hand** is what you see in the world (End Crystal, Trident, Shield,
+   Chests, Conduit, Bell). Change the placed crystal on the **Placed** tab.
 4. Click a picture, then:
    - **Use this one**: puts it in your game straight away (double-click a picture does the same).
    - **Edit**: opens the drawing screen with that picture.
    - **Reset**: back to how your packs had it.
+
+   A picture whose shape doesn't fit (for example a placed-crystal picture on the crystal icon)
+   can't be used there. If one was saved into the wrong file earlier, it shows up on the right
+   tab marked "(icon file)", and **Use it** moves it to the right place.
 
 Your choices and drawings are saved in a pack called **Texture Studio Edits** in your
 `resourcepacks` folder. It sits on top of your other packs and your own packs are never changed,
