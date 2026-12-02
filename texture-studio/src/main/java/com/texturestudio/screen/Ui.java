@@ -18,6 +18,12 @@ public final class Ui {
     public static final int ROW_HOVER = 0x40FFFFFF;
     public static final int ROW_SELECTED = 0x6055DDFF;
 
+    /** Text on a dark backdrop so it stays readable over bright pack backgrounds. */
+    public static void label(DrawContext ctx, net.minecraft.client.font.TextRenderer tr, String s, int x, int y, int color) {
+        ctx.fill(x - 2, y - 2, x + tr.getWidth(s) + 2, y + 9, 0xB0000000);
+        ctx.drawText(tr, s, x, y, color, false);
+    }
+
     public static void box(DrawContext ctx, int x, int y, int w, int h, int color) {
         ctx.fill(x, y, x + w, y + 1, color);
         ctx.fill(x, y + h - 1, x + w, y + h, color);

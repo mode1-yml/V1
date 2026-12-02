@@ -48,6 +48,8 @@ public class CopyScreen extends Screen {
         targets = PackIO.writableTargets();
         sourceIndex = Math.max(0, keepSource == null ? 0 : sources.indexOf(keepSource));
         targetIndex = Math.max(0, keepTarget == null ? 0 : targets.indexOf(keepTarget));
+        if (keepTarget == null && targets.size() > 1 && targets.get(targetIndex).equals(source()))
+            targetIndex = 1; // don't start with From and To on the same pack
         if (first) reloadList();
         else if (previewImg != null) previewTex.update(previewImg);
 
@@ -85,9 +87,9 @@ public class CopyScreen extends Screen {
 
         int px = right - panelW;
         copyButton = addDrawableChild(ButtonWidget.builder(Text.literal("Copy"), b -> copy())
-                .dimensions(px, height - 51, panelW, 20).build());
+                .dimensions(px, height - 64, panelW, 20).build());
         addDrawableChild(ButtonWidget.builder(Text.literal("Back"), b -> close())
-                .dimensions(px, height - 28, panelW, 20).build());
+                .dimensions(px, height - 41, panelW, 20).build());
         refreshLabels();
     }
 
@@ -182,19 +184,19 @@ public class CopyScreen extends Screen {
         copyButton.active = n > 0;
 
         int panelW = Math.min(150, width / 3), px = width - 8 - panelW, py = 24;
-        int boxH = Math.max(40, height - 51 - py - 30);
+        int boxH = Math.max(40, height - 64 - py - 30);
         ctx.fill(px, py, px + panelW, py + boxH, Ui.PANEL);
         if (previewImg != null) {
             int f = previewImg.frameCount() > 1 ? (int) (Util.getMeasuringTimeMs() / 100 % previewImg.frameCount()) : 0;
             Ui.preview(ctx, previewTex, previewImg, px + 4, py + 4, panelW - 8, boxH - 8, f);
-            ctx.drawText(textRenderer, Ui.fit(textRenderer, TexList.label(previewRef), panelW), px, py + boxH + 3, Ui.GRAY, false);
+            Ui.label(ctx, textRenderer, Ui.fit(textRenderer, TexList.label(previewRef), panelW - 4), px + 2, py + boxH + 4, Ui.GRAY);
         } else {
             ctx.drawCenteredTextWithShadow(textRenderer, "Tick textures to copy", px + panelW / 2, py + boxH / 2 - 4, Ui.DIM);
         }
-        ctx.drawText(textRenderer, Ui.fit(textRenderer, list.shown().size() + " shown, " + n + " ticked", panelW),
-                px, py + boxH + 14, Ui.DIM, false);
+        Ui.label(ctx, textRenderer, Ui.fit(textRenderer, list.shown().size() + " shown, " + n + " ticked", panelW - 4),
+                px + 2, py + boxH + 16, Ui.GRAY);
         if (!status.isEmpty())
-            ctx.drawTextWithShadow(textRenderer, Ui.fit(textRenderer, status, width - 16), 8, height - 14, statusColor);
+            Ui.label(ctx, textRenderer, Ui.fit(textRenderer, status, width - 20), 10, height - 12, statusColor);
     }
 
     @Override

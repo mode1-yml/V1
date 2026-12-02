@@ -53,11 +53,12 @@ public class BrowserScreen extends Screen {
         int panelW = Math.min(150, width / 3);
         int listW = right - left - panelW - 8;
 
-        sourceButton = addDrawableChild(ButtonWidget.builder(sourceText(), b -> {
+        sourceButton = addDrawableChild(ButtonWidget.builder(Text.empty(), b -> {
             sourceIndex = (sourceIndex + (isShiftDown() ? sources.size() - 1 : 1)) % sources.size();
             b.setMessage(sourceText());
             reload();
         }).dimensions(left, top, listW / 2 - 2, 18).build());
+        sourceButton.setMessage(sourceText());
         categoryButton = addDrawableChild(ButtonWidget.builder(categoryText(), b -> {
             categoryIndex = (categoryIndex + 1) % CATEGORIES.length;
             b.setMessage(categoryText());
@@ -97,7 +98,8 @@ public class BrowserScreen extends Screen {
     private String source() { return sources.get(sourceIndex); }
 
     private Text sourceText() {
-        return Text.literal("From: " + Ui.fit(textRenderer, PackIO.displayName(source()).getString(), 120));
+        int room = sourceButton == null ? 120 : sourceButton.getWidth() - 8;
+        return Text.literal(Ui.fit(textRenderer, "From: " + PackIO.displayName(source()).getString(), room));
     }
 
     private Text categoryText() { return Text.literal("Show: " + CATEGORY_NAMES[categoryIndex]); }
@@ -152,7 +154,8 @@ public class BrowserScreen extends Screen {
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
         super.render(ctx, mouseX, mouseY, delta);
         ctx.drawTextWithShadow(textRenderer, title, 8, 8, Ui.ACCENT);
-        ctx.drawText(textRenderer, list.shown().size() + " textures", width - 8 - textRenderer.getWidth(list.shown().size() + " textures"), 8, Ui.GRAY, false);
+        String count = list.shown().size() + " textures";
+        Ui.label(ctx, textRenderer, count, width - 8 - textRenderer.getWidth(count), 8, Ui.GRAY);
         list.render(ctx, textRenderer, mouseX, mouseY);
         editButton.active = list.selected() != null;
 
@@ -165,9 +168,9 @@ public class BrowserScreen extends Screen {
             Ui.preview(ctx, previewTex, previewImg, px + 4, py + 4, panelW - 8, boxH - 8, frame);
             String info = previewImg.frameWidth + "x" + previewImg.frameHeight
                     + (previewImg.frameCount() > 1 ? ", " + previewImg.frameCount() + " frames" : "");
-            ctx.drawText(textRenderer, info, px, py + boxH + 3, Ui.GRAY, false);
-            ctx.drawText(textRenderer, Ui.fit(textRenderer, "Pack: " + previewRef.packId().replace("file/", ""), panelW),
-                    px, py + boxH + 14, Ui.DIM, false);
+            Ui.label(ctx, textRenderer, info, px + 2, py + boxH + 4, Ui.GRAY);
+            Ui.label(ctx, textRenderer, Ui.fit(textRenderer, "Pack: " + previewRef.packId().replace("file/", ""), panelW - 4),
+                    px + 2, py + boxH + 16, Ui.GRAY);
         } else {
             String msg = previewError != null ? previewError : "Click a texture to preview,\ndouble-click to edit";
             int ly = py + boxH / 2 - 8;

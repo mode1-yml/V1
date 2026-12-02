@@ -31,9 +31,9 @@ public class HubScreen extends Screen {
                 b -> editHeldItem()).dimensions(x, y + 24, bw, 20).build());
         addDrawableChild(ButtonWidget.builder(Text.literal("Copy item textures between packs"),
                 b -> client.setScreen(new CopyScreen(this))).dimensions(x, y + 48, bw, 20).build());
-        addDrawableChild(ButtonWidget.builder(Text.literal("Open resource packs folder"),
+        addDrawableChild(ButtonWidget.builder(Text.literal("Packs folder"),
                 b -> Util.getOperatingSystem().open(PackIO.packsDir())).dimensions(x, y + 80, 108, 20).build());
-        addDrawableChild(ButtonWidget.builder(Text.literal("Open edits folder"),
+        addDrawableChild(ButtonWidget.builder(Text.literal("Edits folder"),
                 b -> Util.getOperatingSystem().open(PackIO.editsRoot())).dimensions(x + 112, y + 80, 108, 20).build());
         addDrawableChild(ButtonWidget.builder(Text.literal("Done"), b -> close())
                 .dimensions(x, y + 112, bw, 20).build());
@@ -82,7 +82,7 @@ public class HubScreen extends Screen {
                 Text.literal("Edits go into the \"Texture Studio Edits\" pack, kept on top of your other packs."),
                 width / 2, y - 16, Ui.GRAY);
         if (!status.isEmpty())
-            ctx.drawCenteredTextWithShadow(textRenderer, Text.literal(status), width / 2, y + 140, statusColor);
+            Ui.label(ctx, textRenderer, status, (width - textRenderer.getWidth(status)) / 2, y + 140, statusColor);
     }
 
     @Override

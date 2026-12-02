@@ -669,11 +669,11 @@ public class EditorScreen extends Screen {
                 (img.frameCount() > 1 ? "Frame " + (frame + 1) + "/" + img.frameCount() + "   " : "") + "Zoom " + fmtZoom();
         int[] hp = pixelAt(mouseX, mouseY);
         if (hp != null) info += "   " + hp[0] + "," + hp[1] + " " + Ui.hex(img.get(img.frameX(frame) + hp[0], img.frameY(frame) + hp[1]));
-        ctx.drawText(textRenderer, info, areaX, height - 34, Ui.DIM, false);
+        Ui.label(ctx, textRenderer, info, areaX + 2, height - 33, Ui.GRAY);
         if (!status.isEmpty()) {
             int room = width - 6 - (areaX + textRenderer.getWidth(info) + 12);
             String s = Ui.fit(textRenderer, status, Math.max(40, room));
-            ctx.drawTextWithShadow(textRenderer, s, width - 6 - textRenderer.getWidth(s), height - 34, statusColor);
+            Ui.label(ctx, textRenderer, s, width - 8 - textRenderer.getWidth(s), height - 33, statusColor);
         }
     }
 
@@ -747,8 +747,8 @@ public class EditorScreen extends Screen {
         ctx.fill(cx, cy, cx + 30, cy + 16, color());
         Ui.box(ctx, cx - 1, cy - 1, 32, 18, 0xFFFFFFFF);
         // palettes
-        ctx.drawText(textRenderer, "Recent", rx, paletteY(0) - 10, Ui.GRAY, false);
-        ctx.drawText(textRenderer, "In texture", rx, paletteY(2) - 10, Ui.GRAY, false);
+        Ui.label(ctx, textRenderer, "Recent", rx + 2, paletteY(0) - 10, Ui.GRAY);
+        Ui.label(ctx, textRenderer, "In texture", rx + 2, paletteY(2) - 10, Ui.GRAY);
         for (int row = 0; row < 4; row++) {
             List<Integer> src = row < 2 ? RECENT : textureColors();
             for (int col = 0; col < 8; col++) {
@@ -762,14 +762,13 @@ public class EditorScreen extends Screen {
         }
     }
 
+    /** Live (animated) preview at 2x in the canvas corner, so it fits even on small windows. */
     private void drawPreview(DrawContext ctx) {
-        int y = paletteY(3) + 16, h = height - 40 - y;
-        if (h < 16) return;
-        ctx.drawText(textRenderer, "Preview", rx, y, Ui.GRAY, false);
         int f = img.frameCount() > 1 ? (int) (Util.getMeasuringTimeMs() / 100 % img.frameCount()) : frame;
-        int size = Math.min(h - 10, 48);
-        Ui.preview(ctx, tex, img, rx, y + 10, size, size, f);
-        if (size >= 32 && img.frameWidth <= 32) // actual in-game size next to it
-            Ui.preview(ctx, tex, img, rx + size + 6, y + 10, img.frameWidth, img.frameHeight, f);
+        float s = Math.min(2f, 40f / Math.max(img.frameWidth, img.frameHeight));
+        int pw = Math.max(1, Math.round(img.frameWidth * s)), ph = Math.max(1, Math.round(img.frameHeight * s));
+        int x = areaX + 3, y = areaY + 3;
+        ctx.fill(x - 3, y - 3, x + pw + 3, y + ph + 3, 0xE0101014);
+        Ui.preview(ctx, tex, img, x, y, pw, ph, f);
     }
 }

@@ -37,7 +37,7 @@ public class TextureStudioClient implements ClientModInitializer {
             Screens.getButtons(screen).add(ButtonWidget.builder(Text.literal("Texture Studio"), b -> {
                 packScreen.close(); // applies the pack screen's own changes first
                 client.setScreen(new HubScreen(client.currentScreen));
-            }).dimensions(6, 6, 90, 20).build());
+            }).dimensions(4, 2, 84, 16).build());
         });
     }
 }
