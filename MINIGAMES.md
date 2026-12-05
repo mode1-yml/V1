@@ -53,6 +53,19 @@ Common 3 · Uncommon 5 · Rare 7 · Legendary 10 · Mythic 14 · One in a Mineil
   - Custom item icons are Java-only. Bedrock players see the normal vanilla items, but they still get the lucky block texture.
 - If Bedrock players can't connect, open the Hostinger panel, go to **VPS → Security → Firewall**, and allow **UDP 19132**.
 
+## Older Java versions (ViaVersion)
+The installer adds **ViaVersion**, **ViaBackwards** and **ViaRewind**, so Java players on older versions can join (roughly 1.8 and up).
+- **Best experience: 1.20.5 or newer.** Older clients can play, but some things may not show for them:
+  - floating text and block disguises (pre-1.19.4)
+  - custom item icons (pre-1.21.4)
+  - the resource pack prompt
+- If an old version can't connect right after a brand-new Minecraft release, Via may not support that release yet. Run the installer again in a few days to update it.
+
+## Performance
+- **Memory:** Java runs with *Aikar's flags*, the standard memory tuning for Minecraft servers, with 3 GB for the server.
+- **Server settings:** view distance 8, simulation distance 6, faster chunk saving.
+- **spark profiler:** if the server lags, type `/spark profiler start`, wait a minute, then type `/spark profiler stop`. Send me the link it prints.
+
 ## Resource pack
 - **Java:** players are asked to download the pack when they join. They get custom icons for the game items (answer coins, knife, task tablet, ballot, game menu and more) and a **lucky block** texture on sponges.
 - **Bedrock:** players get the lucky block texture through Geyser.

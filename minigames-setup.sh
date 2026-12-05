@@ -50,6 +50,28 @@ mkdir -p "$PLUG"
 curl -fsL -o "$PLUG/Geyser-Spigot.jar" https://download.geysermc.org/v2/projects/geyser/versions/latest/builds/latest/downloads/spigot || echo "    (Geyser download failed - kept old one)"
 curl -fsL -o "$PLUG/floodgate-spigot.jar" https://download.geysermc.org/v2/projects/floodgate/versions/latest/builds/latest/downloads/spigot || echo "    (Floodgate download failed - kept old one)"
 
+echo "==> Old-version support (ViaVersion, ViaBackwards, ViaRewind) + spark profiler"
+UA="PartyGames-installer"
+# plugin_dl <modrinth-slug> <github owner/repo or ""> <file name>
+plugin_dl() {
+  local slug="$1" gh="$2" out="$PLUG/$3" url=""
+  url=$(curl -fsSL -A "$UA" "https://api.modrinth.com/v2/project/$slug/version?loaders=%5B%22paper%22,%22spigot%22,%22bukkit%22%5D" 2>/dev/null \
+        | jq -r '[.[] | select(.version_type=="release")][0].files | (map(select(.primary))[0] // .[0]).url' 2>/dev/null || true)
+  if { [ -z "$url" ] || [ "$url" = "null" ]; } && [ -n "$gh" ]; then
+    url=$(curl -fsSL -A "$UA" "https://api.github.com/repos/$gh/releases/latest" 2>/dev/null \
+          | jq -r '[.assets[] | select(.name | endswith(".jar"))][0].browser_download_url' 2>/dev/null || true)
+  fi
+  if [ -n "$url" ] && [ "$url" != "null" ] && curl -fsSL -A "$UA" -o "$out.new" "$url"; then
+    mv "$out.new" "$out"; echo "    $3 updated"
+  else
+    rm -f "$out.new"; echo "    ($3 download failed - kept old one if any)"
+  fi
+}
+plugin_dl viaversion   ViaVersion/ViaVersion     ViaVersion.jar
+plugin_dl viabackwards ViaVersion/ViaBackwards   ViaBackwards.jar
+plugin_dl viarewind    ViaVersion/ViaRewind      ViaRewind.jar
+plugin_dl spark        ""                        spark.jar
+
 echo "==> Installing PartyGames"
 curl -fL -o "$PLUG/PartyGames.jar" "$REPO_RAW/dist/PartyGames.jar"
 mkdir -p "$PLUG/PartyGames"
@@ -92,6 +114,11 @@ setprop() { if grep -q "^$1=" "$PROPS"; then sed -i "s|^$1=.*|$1=$2|" "$PROPS"; 
 setprop allow-flight true
 setprop spawn-protection 0
 setprop max-players 20
+# performance
+setprop view-distance 8
+setprop simulation-distance 6
+setprop sync-chunk-writes false
+setprop network-compression-threshold 256
 if [ -n "${PACK_SHA1:-}" ]; then
   setprop resource-pack "$PACK_URL"
   setprop resource-pack-sha1 "$PACK_SHA1"
@@ -99,8 +126,10 @@ if [ -n "${PACK_SHA1:-}" ]; then
   setprop resource-pack-prompt '{"text":"PartyGames custom items - press Yes!","color":"gold"}'
 fi
 
-echo "==> Updating the service to use Java 25"
-sed -i -E "s|^ExecStart=.*|ExecStart=$JAVA_BIN -Xms2G -Xmx3G -XX:+UseG1GC -jar paper.jar nogui|" /etc/systemd/system/minecraft.service
+echo "==> Updating the service (Java 25 + tuned memory flags)"
+# Aikar's flags - the standard G1 tuning for Minecraft servers (3 GB heap on a 4 GB VPS)
+JVM_FLAGS="-Xms3G -Xmx3G -XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+UnlockExperimentalVMOptions -XX:+DisableExplicitGC -XX:+AlwaysPreTouch -XX:G1NewSizePercent=30 -XX:G1MaxNewSizePercent=40 -XX:G1HeapRegionSize=8M -XX:G1ReservePercent=20 -XX:G1HeapWastePercent=5 -XX:G1MixedGCCountTarget=4 -XX:InitiatingHeapOccupancyPercent=15 -XX:G1MixedGCLiveThresholdPercent=90 -XX:G1RSetUpdatingPauseTimePercent=5 -XX:SurvivorRatio=32 -XX:+PerfDisableSharedMem -XX:MaxTenuringThreshold=1 -Daikars.new.flags=true"
+sed -i -E "s|^ExecStart=.*|ExecStart=$JAVA_BIN $JVM_FLAGS -jar paper.jar nogui|" /etc/systemd/system/minecraft.service
 chown -R $MC_USER:$MC_USER /home/$MC_USER
 systemctl daemon-reload
 systemctl start minecraft
