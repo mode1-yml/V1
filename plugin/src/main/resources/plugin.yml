@@ -1,0 +1,16 @@
+name: PartyGames
+version: '${version}'
+main: com.partygames.PartyGames
+api-version: '1.21'
+description: Mini-game party server - 9 games with a lobby, stats and AI quizzes.
+commands:
+  pg:
+    description: PartyGames main command
+    usage: /pg help
+  play:
+    description: Open the game menu
+    usage: /play
+permissions:
+  partygames.admin:
+    description: Start/stop games, reload, rebuild arenas
+    default: op

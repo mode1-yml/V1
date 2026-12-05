@@ -1,0 +1,29 @@
+# ============================================
+#  PartyGames config
+# ============================================
+
+gemini:
+  # Get a free key at https://aistudio.google.com/apikey  (never share it!)
+  api-key: ""
+  model: "gemini-flash-latest"
+  # Turn off "thinking" for faster answers. -1 = don't send this setting.
+  thinking-budget: 0
+  timeout-seconds: 12
+  # Max API calls per minute (free tier is limited).
+  max-calls-per-minute: 12
+
+# Seconds of countdown once enough players are in a queue.
+start-countdown: 10
+# Allow admins to force-start a game with fewer players than the minimum (good for testing).
+allow-force-with-fewer: true
+
+games:
+  murder:       { min: 3, max: 12, minutes: 5 }
+  hideseek:     { min: 2, max: 12, minutes: 5, hide-seconds: 30 }
+  amongus:      { min: 4, max: 10, kill-cooldown: 25, discussion: 30, voting: 30, confirm-ejects: true }
+  itemrace:     { min: 1, max: 12, minutes: 15, points-to-win: 10 }
+  blockparty:   { min: 1, max: 16 }
+  minemillion:  { min: 1, max: 12, answer-seconds: 25, hearts: 3, max-rounds: 40, creeper-fuse-min: 20, creeper-fuse-max: 45, creeper-pass: clockwise }
+  deathrun:     { min: 2, max: 12, minutes: 4, trap-cooldown: 8 }
+  luckywars:    { min: 2, max: 8, minutes: 8, grace-seconds: 15 }
+  trivia:       { min: 1, max: 16, questions: 10, answer-seconds: 15 }
