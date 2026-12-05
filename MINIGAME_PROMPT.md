@@ -33,7 +33,7 @@ One Paper server with:
 | 3 | **Among Us** | Custom | Crewmates complete tasks shown as simple in-game puzzles and buttons. 1–2 impostors with a kill cooldown, sabotage and vents. Emergency button and body reports open a meeting, where players vote with a GUI and chat. Win conditions: all tasks done, impostors ejected, or impostors reach parity with crewmates. |
 | 4 | **Item / Block Race** | Custom | Every player gets the same random target item or block and races to obtain it. First to get it scores a point, then a new target is drawn. Played in a fresh survival world. Most points after X rounds or Y minutes wins. Skips are allowed, with a limit. |
 | 5 | **Block Party** | Plugin (or custom) | Music plays, then a color is announced. All other floor colors vanish, and players who fall are out. Each round is faster. |
-| 6 | **Minemillion** | Custom + Gemini | AI trivia scored by answer rarity. Rules below. |
+| 6 | **Minemillion** | Custom + Gemini | AI trivia scored by answer rarity. Two modes: **Classic** and **Creeper Party**. Rules below. |
 | 7 | **Deathrun** | Custom (or a maintained plugin) | 1 trapper activates traps with buttons. Runners race through the course. |
 | 8 | **Lucky Block Wars** | Custom (or a plugin with lucky blocks) | Players break lucky blocks on islands for random good or bad results, then fight. Last player alive wins. |
 | 9 | **Trivia** | Custom + Gemini | Classic quiz with 4 choices (A/B/C/D) picked by clicking chat or a GUI. Faster correct answers earn more points. 10 questions per game. Topics: Minecraft, general knowledge, or mixed (players vote). |
@@ -55,6 +55,22 @@ Based on the online game Mineillion, plus the owner's description:
 7. **Elimination:** a player with 0 hearts is out but can keep watching.
 8. **Winner:** the last player standing wins, with points as the tiebreaker. Also stop after a maximum number of rounds, in which case the highest score wins.
 9. **Display:** a boss bar shows the timer, and a scoreboard shows hearts and points. At the end of each round, show every player's answer, its rarity tier and the points it earned.
+
+### Minemillion mode 2: Creeper Party
+A hot-potato version of Minemillion, inspired by the multiplayer "TNT Party" mode on Minerillion. Players vote on the mode in the pre-game lobby, choosing **Classic** or **Creeper Party**.
+1. **Setup:** players stand in a circle on the quiz stage, and one category prompt is shown to everyone.
+2. **The creeper:** a random player starts holding the **charged creeper**. It appears as a creeper head on their helmet slot and a hissing creeper riding above them, and they glow.
+3. **Answering:** only the holder answers, by typing a valid answer to the prompt in chat.
+   - **Valid answer:** the creeper passes to the next player, clockwise or to a random player (configurable). The holder earns rarity points as in Classic mode.
+   - **Invalid or repeated answer:** the creeper stays with the holder, who can keep trying.
+4. **Fuse:** a hidden random fuse of 20–45 seconds (configurable) runs across the whole prompt, not per turn. Hissing and particles get faster as it nears zero.
+5. **Explosion:** when the fuse ends, the creeper explodes on whoever holds it. This is a visual explosion only, with no block damage and no death. That player **loses 1 heart**, then:
+   - the prompt changes,
+   - a new fuse starts,
+   - and the player who exploded starts holding the next creeper.
+6. **Winner:** players start with **3 hearts**. A player at 0 hearts is out and becomes a spectator. The last player standing wins, with points as the tiebreaker.
+7. **Speed rule:** answers are validated in batches, so the pass must feel instant. A local cache of known valid answers and a first-pass fuzzy match accept common answers immediately. Gemini judges uncertain answers and assigns rarity, with a timeout of 3 seconds or less. If the timeout is hit, accept the answer as Common.
+8. **Stats:** track Creeper Party separately, counting games, wins, explosions survived, and the rarest answer.
 
 ## AI integration (Gemini)
 - Call the Gemini API from `PartyGames` with Java's HttpClient, using the current Flash model. The model name must be configurable.
