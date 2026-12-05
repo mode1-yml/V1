@@ -1,0 +1,101 @@
+# category|question|A|B|C|D|correct (0-3)
+minecraft|What do you need to mine diamonds?|Stone pickaxe|Iron pickaxe|Gold pickaxe|Wooden pickaxe|1
+minecraft|Which mob explodes when it gets close?|Creeper|Zombie|Skeleton|Spider|0
+minecraft|What do you need to build a Nether portal?|Obsidian|Bedrock|Netherrack|Glowstone|0
+minecraft|What do you use to tame a wolf?|Bone|Fish|Wheat|Carrot|0
+minecraft|What do you use to tame a cat?|Raw cod or salmon|Milk|Seeds|Bone|0
+minecraft|Which item lets you breathe underwater for longer?|Turtle shell helmet|Diamond helmet|Elytra|Carved pumpkin|0
+minecraft|How many blocks of obsidian does the smallest Nether portal frame need (no corners)?|10|14|8|12|0
+minecraft|What does a Ghast shoot?|Fireballs|Arrows|Snowballs|Tridents|0
+minecraft|Which mob drops Ender Pearls?|Enderman|Blaze|Witch|Creeper|0
+minecraft|What do Blazes drop?|Blaze rods|Bones|Gunpowder|Ink sacs|0
+minecraft|What is the name of the final boss in the End?|Ender Dragon|Wither|Warden|Elder Guardian|0
+minecraft|Which block is needed to summon the Wither?|Soul sand|Netherrack|Obsidian|Magma block|0
+minecraft|What ore drops Lapis Lazuli?|Lapis ore|Coal ore|Redstone ore|Emerald ore|0
+minecraft|Which villager trades enchanted books?|Librarian|Farmer|Cleric|Fletcher|0
+minecraft|What do you get by smelting sand?|Glass|Sandstone|Brick|Concrete|0
+minecraft|What does an Elytra let you do?|Glide|Swim faster|Climb walls|Walk on lava|0
+minecraft|Which food item gives Regeneration and Absorption?|Golden apple|Cooked beef|Bread|Pumpkin pie|0
+minecraft|What mob is attracted to the sound of footsteps in the Deep Dark?|Warden|Allay|Sniffer|Strider|0
+minecraft|Which biome do you find Mooshrooms in?|Mushroom Fields|Swamp|Jungle|Taiga|0
+minecraft|What material is Netherite upgraded from?|Diamond gear|Iron gear|Gold gear|Leather gear|0
+minecraft|What do you combine with a diamond item to make Netherite (besides a template)?|Netherite ingot|Ancient debris|Blaze powder|Gold ingot|0
+minecraft|Which mob can you ride in lava?|Strider|Horse|Pig|Camel|0
+minecraft|What item do Piglins love?|Gold|Emeralds|Diamonds|Iron|0
+minecraft|What does a Brewing Stand need as fuel?|Blaze powder|Coal|Lava bucket|Redstone|0
+minecraft|Which potion ingredient makes a potion splash?|Gunpowder|Redstone|Glowstone dust|Sugar|0
+minecraft|What block do you put Eyes of Ender into?|End portal frame|Enchanting table|Beacon|Lodestone|0
+minecraft|How many Eyes of Ender are needed to activate an End portal?|12|8|10|16|0
+minecraft|Which tool is fastest for breaking wool?|Shears|Axe|Pickaxe|Shovel|0
+minecraft|What do you need to make a Beacon (besides glass and obsidian)?|Nether Star|Dragon egg|Heart of the Sea|Totem of Undying|0
+minecraft|Which mob drops the Totem of Undying?|Evoker|Vindicator|Pillager|Ravager|0
+minecraft|What does a Conduit need to be activated?|Prismarine blocks|Sea lanterns only|Sponges|Coral blocks|0
+minecraft|Which mob drops Phantom Membranes?|Phantom|Vex|Bat|Ghast|0
+minecraft|What is the max level of Sharpness?|V|III|IV|X|0
+minecraft|Which enchantment keeps you from taking fall damage?|Feather Falling|Protection|Unbreaking|Thorns|0
+minecraft|What do bees produce in a beehive?|Honey|Milk|Slime|Wax only|0
+minecraft|What crop can be planted on soul sand?|Nether wart|Wheat|Carrots|Beetroot|0
+minecraft|Which mob turns into a Witch when struck by lightning?|Villager|Pig|Creeper|Zombie|0
+minecraft|What does a Pig turn into when struck by lightning?|Zombified Piglin|Hoglin|Piglin|Zoglin|0
+minecraft|What happens to a Creeper struck by lightning?|It becomes charged|It dies|It shrinks|It turns into TNT|0
+minecraft|Which block slows down entities walking on it?|Soul sand|Ice|Slime block|Honey block only|0
+minecraft|What dimension has no day-night cycle and floating islands?|The End|The Nether|Overworld|Deep Dark|0
+minecraft|Which item can repair Elytra besides Mending?|Phantom membrane|Leather|String|Feather|0
+minecraft|What is the rarest ore in the Overworld?|Emerald ore|Diamond ore|Gold ore|Lapis ore|0
+minecraft|What mob was added with the Sniffer egg in 1.20?|Sniffer|Camel|Allay|Frog|0
+minecraft|Which animal can you put a chest on?|Donkey|Horse|Pig|Cow|0
+minecraft|What block is used to craft a Jukebox (besides wood)?|Diamond|Note block|Redstone|Emerald|0
+minecraft|What do Axolotls help you fight?|Underwater mobs|Ghasts|Endermen|Pillagers|0
+minecraft|What is the hardest naturally generated block players can mine?|Obsidian|Bedrock|Diamond block|End stone|0
+minecraft|Which mob drops Gunpowder?|Creeper|Zombie|Spider|Slime|0
+minecraft|What does a Compass point to by default?|World spawn|North|Your bed|The nearest village|0
+general|What is the largest planet in our solar system?|Jupiter|Saturn|Neptune|Earth|0
+general|How many continents are there?|7|5|6|8|0
+general|What is the capital of Japan?|Tokyo|Kyoto|Osaka|Seoul|0
+general|Which gas do plants absorb from the air?|Carbon dioxide|Oxygen|Nitrogen|Helium|0
+general|What is the boiling point of water at sea level in Celsius?|100|90|80|120|0
+general|Which ocean is the largest?|Pacific|Atlantic|Indian|Arctic|0
+general|How many legs does a spider have?|8|6|10|12|0
+general|What is the fastest land animal?|Cheetah|Lion|Horse|Gazelle|0
+general|Which planet is known as the Red Planet?|Mars|Venus|Mercury|Jupiter|0
+general|What is the hardest natural substance?|Diamond|Gold|Iron|Quartz|0
+general|How many days are in a leap year?|366|365|364|367|0
+general|Who painted the Mona Lisa?|Leonardo da Vinci|Pablo Picasso|Van Gogh|Michelangelo|0
+general|What is the chemical symbol for gold?|Au|Ag|Gd|Go|0
+general|Which country has the most people?|India|China|USA|Indonesia|0
+general|What is the tallest mountain on Earth?|Mount Everest|K2|Kilimanjaro|Mont Blanc|0
+general|How many players are on a football (soccer) team on the field?|11|10|9|12|0
+general|What is the largest mammal?|Blue whale|Elephant|Giraffe|Orca|0
+general|Which instrument has 88 keys?|Piano|Guitar|Violin|Flute|0
+general|What is H2O commonly called?|Water|Salt|Hydrogen|Oxygen|0
+general|Which is the smallest prime number?|2|1|3|0|0
+general|In which country are the pyramids of Giza?|Egypt|Mexico|Peru|Greece|0
+general|What do bees make?|Honey|Silk|Milk|Wax only|0
+general|How many hours are in a day?|24|12|36|48|0
+general|Which planet has the most famous rings?|Saturn|Uranus|Jupiter|Mars|0
+general|What is the capital of France?|Paris|Lyon|Rome|Berlin|0
+general|What is the largest desert in the world?|Antarctica|Sahara|Gobi|Kalahari|0
+general|Which animal is known as the King of the Jungle?|Lion|Tiger|Elephant|Gorilla|0
+general|What color do you get by mixing blue and yellow?|Green|Purple|Orange|Brown|0
+general|How many sides does a hexagon have?|6|5|7|8|0
+general|What is the longest river in the world?|Nile|Amazon|Yangtze|Mississippi|0
+general|What is the main language spoken in Brazil?|Portuguese|Spanish|English|French|0
+general|Which organ pumps blood around the body?|Heart|Lungs|Liver|Brain|0
+general|What is 12 x 12?|144|124|132|154|0
+general|Which country is famous for maple syrup?|Canada|Norway|Sweden|Finland|0
+general|What is frozen water called?|Ice|Steam|Fog|Dew|0
+general|Which planet is closest to the Sun?|Mercury|Venus|Earth|Mars|0
+general|What is the capital of India?|New Delhi|Mumbai|Kolkata|Bengaluru|0
+general|Which bird is a symbol of peace?|Dove|Eagle|Crow|Parrot|0
+general|How many minutes are in an hour?|60|100|50|30|0
+general|What is the largest organ of the human body?|Skin|Liver|Heart|Lungs|0
+general|Who wrote Romeo and Juliet?|William Shakespeare|Charles Dickens|Mark Twain|Jane Austen|0
+general|What is the currency of Japan?|Yen|Won|Yuan|Rupee|0
+general|Which sport uses a shuttlecock?|Badminton|Tennis|Squash|Volleyball|0
+general|What do you call a baby cat?|Kitten|Puppy|Cub|Calf|0
+general|Which is the coldest continent?|Antarctica|Europe|Asia|North America|0
+general|What is the square root of 81?|9|8|7|11|0
+general|Which famous tower is in Paris?|Eiffel Tower|Big Ben|Leaning Tower|CN Tower|0
+general|How many colors are in a rainbow?|7|6|8|5|0
+general|What does a thermometer measure?|Temperature|Weight|Speed|Pressure|0
+general|Which animal can change its color to blend in?|Chameleon|Frog|Dog|Owl|0
