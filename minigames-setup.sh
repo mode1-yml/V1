@@ -137,14 +137,19 @@ systemctl start minecraft
 # helper to op players without an attached console
 cat > /home/$MC_USER/op.sh <<'EOS'
 #!/usr/bin/env bash
-# usage: op.sh <player>   - adds the player to ops.json and restarts the server
+# usage: op.sh <player>   - makes the player an admin and restarts the server
+# Works for online-mode=true (Mojang UUID) and online-mode=false (offline UUID).
 [ -n "$1" ] || { echo "usage: $0 <player>"; exit 1; }
 cd /home/mc/server
-UUID=$(curl -fsSL "https://api.mojang.com/users/profiles/minecraft/$1" | jq -r '.id // empty')
-[ -n "$UUID" ] || { echo "Player not found (Java name needed)"; exit 1; }
-UUID=$(echo "$UUID" | sed -E 's/(.{8})(.{4})(.{4})(.{4})(.{12})/\1-\2-\3-\4-\5/')
+if grep -q '^online-mode=false' server.properties; then
+  UUID=$(python3 -c 'import hashlib,sys,uuid; h=bytearray(hashlib.md5(("OfflinePlayer:"+sys.argv[1]).encode()).digest()); h[6]=(h[6]&0x0f)|0x30; h[8]=(h[8]&0x3f)|0x80; print(uuid.UUID(bytes=bytes(h)))' "$1")
+else
+  UUID=$(curl -fsSL "https://api.mojang.com/users/profiles/minecraft/$1" | jq -r '.id // empty')
+  [ -n "$UUID" ] || { echo "Player not found (Java name needed)"; exit 1; }
+  UUID=$(echo "$UUID" | sed -E 's/(.{8})(.{4})(.{4})(.{4})(.{12})/\1-\2-\3-\4-\5/')
+fi
 [ -f ops.json ] || echo "[]" > ops.json
-jq --arg u "$UUID" --arg n "$1" 'map(select(.uuid != $u)) + [{"uuid":$u,"name":$n,"level":4,"bypassesPlayerLimit":false}]' ops.json > ops.tmp && mv ops.tmp ops.json
+jq --arg u "$UUID" --arg n "$1" 'map(select(.name != $n)) + [{"uuid":$u,"name":$n,"level":4,"bypassesPlayerLimit":false}]' ops.json > ops.tmp && mv ops.tmp ops.json
 chown mc:mc ops.json
 systemctl restart minecraft
 echo "$1 is now an admin (server restarting)."
