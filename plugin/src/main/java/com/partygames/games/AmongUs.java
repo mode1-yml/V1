@@ -105,7 +105,7 @@ public class AmongUs extends Game {
                 impostors.add(u);
                 killReady.put(u, System.currentTimeMillis() + cd);
             } else totalTasks += 4;
-            p.getInventory().setItem(8, Items.of(Material.PAPER, "<yellow><b>Task List</b> <gray>(right-click)"));
+            p.getInventory().setItem(8, Items.model(Items.of(Material.PAPER, "<yellow><b>Task List</b> <gray>(right-click)"), "tablet"));
             p.showBossBar(taskBar);
         }
         sabotageReady = System.currentTimeMillis() + 30_000;
@@ -467,7 +467,7 @@ public class AmongUs extends Game {
     private void startVoting() {
         phase = Phase.VOTING;
         for (Player p : alivePlayers()) {
-            p.getInventory().setItem(4, Items.of(Material.SUNFLOWER, "<gold><b>Vote</b> <gray>(right-click)"));
+            p.getInventory().setItem(4, Items.model(Items.of(Material.SUNFLOWER, "<gold><b>Vote</b> <gray>(right-click)"), "ballot"));
             voteGui(p);
         }
         Msg.send(online(), "<gold>Vote now! <gray>Right-click the sunflower if you closed the menu.");

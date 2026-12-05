@@ -38,9 +38,9 @@ public class Trivia extends QuizGame {
         setupStage();
         answerSeconds = cfg().getInt("answer-seconds", 15);
         for (Player p : online()) {
-            p.getInventory().setItem(0, Items.of(Material.GRASS_BLOCK, "<green><b>1 · Minecraft"));
-            p.getInventory().setItem(1, Items.of(Material.FILLED_MAP, "<aqua><b>2 · General knowledge"));
-            p.getInventory().setItem(2, Items.of(Material.NETHER_STAR, "<light_purple><b>3 · Mixed"));
+            p.getInventory().setItem(0, Items.model(Items.of(Material.GRASS_BLOCK, "<green><b>1 · Minecraft"), "topic_minecraft"));
+            p.getInventory().setItem(1, Items.model(Items.of(Material.FILLED_MAP, "<aqua><b>2 · General knowledge"), "topic_general"));
+            p.getInventory().setItem(2, Items.model(Items.of(Material.NETHER_STAR, "<light_purple><b>3 · Mixed"), "topic_mixed"));
         }
         Msg.send(online(), "<yellow>Vote for a topic! <gray>Right-click an item or type <white>1</white>, <white>2</white> or <white>3</white>.");
         screen("<gold><b>TRIVIA</b>\n\n<white>Vote for a topic!\n<green>1 Minecraft  <aqua>2 General  <light_purple>3 Mixed");
@@ -86,7 +86,7 @@ public class Trivia extends QuizGame {
         Msg.raw(ps, "<gray>Type <white>a/b/c/d</white> or right-click a wool.");
         for (Player p : alivePlayers()) {
             for (int i = 0; i < 4; i++)
-                p.getInventory().setItem(i, Items.of(WOOLS[i], COLORS[i] + "<b>" + LETTERS[i] + "</b> <white>" + q.options().get(i)));
+                p.getInventory().setItem(i, Items.model(Items.of(WOOLS[i], COLORS[i] + "<b>" + LETTERS[i] + "</b> <white>" + q.options().get(i)), "answer_" + LETTERS[i].toLowerCase()));
             Msg.sound(p, Sound.BLOCK_NOTE_BLOCK_PLING, 1.2f);
         }
         timer(answerSeconds, "<aqua>Answer!", s -> { if (s <= 3 && s > 0) Msg.sound(online(), Sound.BLOCK_NOTE_BLOCK_HAT, 2f); }, this::reveal);

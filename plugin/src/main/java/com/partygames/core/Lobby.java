@@ -73,9 +73,11 @@ public class Lobby {
             v.setProfession(t.profession);
             v.setVillagerType(Villager.Type.PLAINS);
             v.setVillagerLevel(5);
+            v.customName(Msg.mm(t.fancy()));   // Bedrock may not show text displays - name tags always work
+            v.setCustomNameVisible(true);
             v.getPersistentDataContainer().set(npcKey, PersistentDataType.STRING, t.id);
         });
-        TextDisplay td = world.spawn(l.clone().add(0, 2.35, 0), TextDisplay.class, d -> {
+        TextDisplay td = world.spawn(l.clone().add(0, 2.6, 0), TextDisplay.class, d -> {
             d.setBillboard(Display.Billboard.CENTER);
             d.setPersistent(false);
             d.setShadowed(true);
@@ -102,7 +104,7 @@ public class Lobby {
             else status = "<gray>Queue: <white>" + gm.queueSize(t) + "<gray>/" + t.min(plugin);
             List<Stats.Entry> top = plugin.stats().top(t.id, 1);
             String crown = top.isEmpty() ? "<dark_gray>No champion yet" : "<gold>👑 " + Msg.esc(top.get(0).name()) + " <gray>(" + top.get(0).value() + ")";
-            e.getValue().text(Msg.mm(t.fancy() + "\n<gray>" + t.desc + "\n" + status + "\n" + crown + "\n<yellow><b>CLICK TO PLAY"));
+            e.getValue().text(Msg.mm("<gray>" + t.desc + "\n" + status + "\n" + crown + "\n<yellow><b>CLICK TO PLAY"));
         }
         StringBuilder sb = new StringBuilder("<gradient:#ffd200:#ff7a18><b>🏆 TOP PLAYERS 🏆</b></gradient>\n<gray>Total wins\n");
         List<Stats.Entry> top = plugin.stats().top(null, 10);
@@ -125,9 +127,9 @@ public class Lobby {
     }
 
     public void giveItems(Player p) {
-        p.getInventory().setItem(0, Items.of(Material.COMPASS, "<gold><b>Game Menu</b> <gray>(right-click)"));
-        p.getInventory().setItem(4, Items.of(Material.PAPER, "<yellow><b>My Stats</b> <gray>(right-click)"));
-        p.getInventory().setItem(8, Items.of(Material.BARRIER, "<red><b>Leave Queue</b>"));
+        p.getInventory().setItem(0, Items.model(Items.of(Material.COMPASS, "<gold><b>Game Menu</b> <gray>(right-click)"), "game_menu"));
+        p.getInventory().setItem(4, Items.model(Items.of(Material.PAPER, "<yellow><b>My Stats</b> <gray>(right-click)"), "stats"));
+        p.getInventory().setItem(8, Items.model(Items.of(Material.BARRIER, "<red><b>Leave Queue</b>"), "leave"));
     }
 
     public void openMenu(Player p) {

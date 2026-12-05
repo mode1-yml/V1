@@ -72,12 +72,32 @@ if [ -z "$CUR_KEY" ] && [ -r /dev/tty ]; then
   fi
 fi
 
+echo "==> Resource packs (Java: custom items, Bedrock: lucky blocks)"
+PACK_URL="$REPO_RAW/dist/PartyGames-pack.zip"
+PACK_SHA1=$(curl -fsSL "$PACK_URL" | sha1sum | awk '{print $1}' || true)
+mkdir -p "$PLUG/Geyser-Spigot/packs"
+curl -fsSL -o "$PLUG/Geyser-Spigot/packs/PartyGames-bedrock.mcpack" "$REPO_RAW/dist/PartyGames-bedrock.mcpack" || echo "    (Bedrock pack download failed)"
+
+echo "==> Bedrock support (Geyser + Floodgate)"
+GCFG="$PLUG/Geyser-Spigot/config.yml"
+if [ -f "$GCFG" ]; then
+  sed -i -E 's/^(\s*)auth-type:.*/\1auth-type: floodgate/' "$GCFG"
+  echo "    Geyser set to use Floodgate (Bedrock players join without a Java account)"
+fi
+if command -v ufw >/dev/null; then ufw allow 19132/udp >/dev/null || true; ufw allow 25565/tcp >/dev/null || true; fi
+
 echo "==> Server settings for mini-games"
 PROPS="$MC_DIR/server.properties"
 setprop() { if grep -q "^$1=" "$PROPS"; then sed -i "s|^$1=.*|$1=$2|" "$PROPS"; else echo "$1=$2" >> "$PROPS"; fi; }
 setprop allow-flight true
 setprop spawn-protection 0
 setprop max-players 20
+if [ -n "${PACK_SHA1:-}" ]; then
+  setprop resource-pack "$PACK_URL"
+  setprop resource-pack-sha1 "$PACK_SHA1"
+  setprop require-resource-pack false
+  setprop resource-pack-prompt '{"text":"PartyGames custom items - press Yes!","color":"gold"}'
+fi
 
 echo "==> Updating the service to use Java 25"
 sed -i -E "s|^ExecStart=.*|ExecStart=$JAVA_BIN -Xms2G -Xmx3G -XX:+UseG1GC -jar paper.jar nogui|" /etc/systemd/system/minecraft.service
@@ -111,12 +131,17 @@ for i in $(seq 1 90); do
 done
 
 IP=$(curl -fsSL -4 https://ifconfig.me 2>/dev/null || hostname -I | awk '{print $1}')
+GEYSER_OK=0
+journalctl -u minecraft --since "-5min" --no-pager 2>/dev/null | grep -qi "Started Geyser" && GEYSER_OK=1
 if [ "$OK" = 1 ]; then
 cat <<EOF
 
 =====================================================
  PartyGames is installed and running!
- Join: $IP  (Bedrock: port 19132)
+ Java:    $IP
+ Bedrock: $IP  port 19132  $( [ "$GEYSER_OK" = 1 ] && echo "(Geyser running)" || echo "(Geyser not confirmed yet - check the log)" )
+ If Bedrock can't connect: Hostinger panel -> VPS -> Security -> Firewall
+ -> allow UDP 19132.
  You spawn in the lobby - click an NPC or use the compass.
 
  Make yourself admin (Java name):  /home/$MC_USER/op.sh YourName

@@ -68,8 +68,8 @@ public class Minemillion extends QuizGame {
         for (UUID u : players) hearts.put(u, maxHearts);
         nextPrompt = plugin.questions().prompt(); // start fetching right away
         for (Player p : online()) {
-            p.getInventory().setItem(0, Items.of(Material.BOOK, "<yellow><b>1 · Classic", "Everyone answers each round"));
-            p.getInventory().setItem(1, Items.of(Material.CREEPER_HEAD, "<green><b>2 · Creeper Party", "Hot potato with a charged creeper!"));
+            p.getInventory().setItem(0, Items.model(Items.of(Material.BOOK, "<yellow><b>1 · Classic", "Everyone answers each round"), "mode_classic"));
+            p.getInventory().setItem(1, Items.model(Items.of(Material.CREEPER_HEAD, "<green><b>2 · Creeper Party", "Hot potato with a charged creeper!"), "mode_creeper"));
         }
         Msg.send(online(), "<yellow>Vote for a mode! <gray>Right-click an item or type <white>1</white> (Classic) or <white>2</white> (Creeper Party).");
         screen("<yellow><b>MINEMILLION</b>\n\n<white>Vote for a mode!\n<yellow>1 Classic   <green>2 Creeper Party");

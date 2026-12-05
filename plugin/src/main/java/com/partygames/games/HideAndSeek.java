@@ -37,6 +37,8 @@ public class HideAndSeek extends Game {
     private final Map<UUID, Location> lastPos = new HashMap<>();
     private final Map<UUID, Integer> still = new HashMap<>();
     private final Map<UUID, Integer> hits = new HashMap<>();
+    /** Where a solid hider shows a fake block (works for Bedrock players too, who may not see block displays). */
+    private final Map<UUID, Location> solidAt = new HashMap<>();
     private boolean seeking = false;
 
     public HideAndSeek(PartyGames plugin) { super(plugin, GameType.HIDESEEK); }
@@ -85,7 +87,7 @@ public class HideAndSeek extends Game {
         if (p == null) return;
         p.removePotionEffect(PotionEffectType.BLINDNESS);
         p.teleport(new Location(world, 0.5, Y + 1, 0.5));
-        p.getInventory().setItem(0, Items.of(Material.IRON_SWORD, "<red><b>Seeker Sword", "Hit hiders 3 times to catch them"));
+        p.getInventory().setItem(0, Items.model(Items.of(Material.IRON_SWORD, "<red><b>Seeker Sword", "Hit hiders 3 times to catch them"), "seeker"));
     }
 
     private void makeBlock(Player p, Material m) {
@@ -101,6 +103,7 @@ public class HideAndSeek extends Game {
             disguise.put(u, d);
             p.hideEntity(plugin, d); // don't block your own view
         }
+        unsolid(u);
         d.setBlock(m.createBlockData());
         still.put(u, 0);
         Msg.actionBar(p, "<green>You are now: <white>" + m.name().toLowerCase().replace('_', ' '));
@@ -120,7 +123,17 @@ public class HideAndSeek extends Game {
             Location target;
             if (s >= 60) target = new Location(world, now.getBlockX(), now.getBlockY(), now.getBlockZ());
             else target = new Location(world, now.getX() - 0.5, now.getY(), now.getZ() - 0.5);
-            if (s == 60) { Msg.actionBar(p, "<aqua>🔒 You are solid - don't move!"); p.playSound(now, Sound.BLOCK_STONE_PLACE, 0.6f, 1.5f); }
+            if (s == 0 && solidAt.containsKey(u)) unsolid(u);
+            if (s == 60) {
+                Msg.actionBar(p, "<aqua>🔒 You are solid - don't move!");
+                p.playSound(now, Sound.BLOCK_STONE_PLACE, 0.6f, 1.5f);
+                Location b = target.clone();
+                if (b.getBlock().getType().isAir()) {
+                    solidAt.put(u, b);
+                    d.setBlock(Material.AIR.createBlockData()); // the fake block replaces the display
+                    for (Player o : online()) if (o != p) o.sendBlockChange(b, disguiseType.get(u).createBlockData());
+                }
+            }
             if (d.getLocation().distanceSquared(target) > 0.0001) d.teleport(target);
         }
     }
@@ -150,8 +163,19 @@ public class HideAndSeek extends Game {
         else Msg.actionBar(att, "<yellow>Hit! <white>" + left + "</white> more");
     }
 
+    /** Remove a hider's fake block and show the moving display again. */
+    private void unsolid(UUID u) {
+        Location b = solidAt.remove(u);
+        if (b == null) return;
+        for (Player o : online()) o.sendBlockChange(b, b.getBlock().getBlockData());
+        BlockDisplay d = disguise.get(u);
+        Material m = disguiseType.get(u);
+        if (d != null && m != null) d.setBlock(m.createBlockData());
+    }
+
     private void caught(Player v, Player by) {
         UUID u = v.getUniqueId();
+        unsolid(u);
         hiders.remove(u);
         seekers.add(u);
         BlockDisplay d = disguise.remove(u);
@@ -160,7 +184,7 @@ public class HideAndSeek extends Game {
         if (by != null) addScore(by, 1);
         Msg.send(online(), "<red>" + v.getName() + " was found" + (by != null ? " by " + by.getName() : "") + "! <gray>They are now a seeker.");
         Msg.title(v, "<red><b>FOUND!", "<gray>Now help find the others", 5, 40, 10);
-        v.getInventory().setItem(0, Items.of(Material.IRON_SWORD, "<red><b>Seeker Sword"));
+        v.getInventory().setItem(0, Items.model(Items.of(Material.IRON_SWORD, "<red><b>Seeker Sword"), "seeker"));
         checkWin();
     }
 
@@ -193,6 +217,7 @@ public class HideAndSeek extends Game {
 
     @Override
     protected void onLeave(Player p, boolean wasAlive) {
+        unsolid(p.getUniqueId());
         hiders.remove(p.getUniqueId());
         seekers.remove(p.getUniqueId());
         BlockDisplay d = disguise.remove(p.getUniqueId());
@@ -202,6 +227,7 @@ public class HideAndSeek extends Game {
 
     @Override
     protected void onEnd() {
+        for (UUID u : new ArrayList<>(solidAt.keySet())) unsolid(u);
         for (BlockDisplay d : disguise.values()) d.remove();
         disguise.clear();
         for (UUID u : hiders) score.merge(u, 1, Integer::sum); // surviving counts as a point

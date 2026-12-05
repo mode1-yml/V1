@@ -57,7 +57,7 @@ public class MurderMystery extends Game {
         later(200, () -> {
             Player m = Bukkit.getPlayer(murderer);
             if (m != null) {
-                m.getInventory().setItem(1, Items.of(Material.IRON_SWORD, "<red><b>Knife", "Hit someone to kill them"));
+                m.getInventory().setItem(1, Items.model(Items.of(Material.IRON_SWORD, "<red><b>Knife", "Hit someone to kill them"), "knife"));
                 Msg.actionBar(m, "<red>You got your knife! (slot 2)");
                 Msg.sound(m, Sound.ITEM_ARMOR_EQUIP_IRON, 1f);
             }

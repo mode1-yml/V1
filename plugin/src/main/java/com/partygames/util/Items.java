@@ -43,6 +43,12 @@ public final class Items {
         return it;
     }
 
+    /** Use a custom model from the PartyGames resource pack (Java only; Bedrock shows the vanilla item). */
+    public static ItemStack model(ItemStack it, String key) {
+        it.editMeta(m -> m.setItemModel(new org.bukkit.NamespacedKey("partygames", key)));
+        return it;
+    }
+
     /** Display name as plain text ("" if none). */
     public static String name(ItemStack it) {
         if (it == null || !it.hasItemMeta() || it.getItemMeta().displayName() == null) return "";
