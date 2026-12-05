@@ -1,0 +1,133 @@
+#!/usr/bin/env bash
+# Installs the PartyGames mini-game plugin on the server made by mc-setup.sh.
+# Safe to run again (updates the plugin and Paper). Run as root.
+set -euo pipefail
+
+REPO_RAW="https://raw.githubusercontent.com/mode1-yml/V1/ccr-8bbc518c-91kh9t"
+MC_USER=mc
+MC_DIR=/home/$MC_USER/server
+PLUG="$MC_DIR/plugins"
+
+[ "$(id -u)" -eq 0 ] || { echo "Run as root"; exit 1; }
+[ -d "$MC_DIR" ] || { echo "No server found at $MC_DIR - run mc-setup.sh first."; exit 1; }
+
+echo "==> Installing tools"
+export DEBIAN_FRONTEND=noninteractive
+apt-get update -y >/dev/null
+apt-get install -y curl jq unzip >/dev/null
+
+echo "==> Stopping the server"
+systemctl stop minecraft || true
+
+echo "==> Backing up the server (to /home/$MC_USER/backup-<date>.tar.gz)"
+tar -czf "/home/$MC_USER/backup-$(date +%Y%m%d-%H%M%S).tar.gz" -C "/home/$MC_USER" server
+ls -1t /home/$MC_USER/backup-*.tar.gz | tail -n +4 | xargs -r rm -f   # keep the 3 newest
+
+echo "==> Java 25 (needed by the newest Paper)"
+if ! apt-get install -y openjdk-25-jre-headless >/dev/null 2>&1; then
+  echo "    openjdk-25 not available from apt - keeping current Java"
+fi
+JAVA_BIN=$(ls -d /usr/lib/jvm/java-25-openjdk*/bin/java 2>/dev/null | head -1 || true)
+[ -n "$JAVA_BIN" ] || JAVA_BIN=$(command -v java)
+echo "    using $JAVA_BIN"
+"$JAVA_BIN" -version 2>&1 | head -1
+
+echo "==> Updating Paper to the latest version"
+URL=""
+VER=$(curl -fsSL https://fill.papermc.io/v3/projects/paper 2>/dev/null | jq -r '.versions | to_entries[0].value[0]' 2>/dev/null || true)
+if [ -n "$VER" ] && [ "$VER" != "null" ]; then
+  URL=$(curl -fsSL "https://fill.papermc.io/v3/projects/paper/versions/$VER/builds/latest" | jq -r '.downloads["server:default"].url' || true)
+fi
+if [ -n "$URL" ] && [ "$URL" != "null" ]; then
+  curl -fL -o "$MC_DIR/paper.jar.new" "$URL" && mv "$MC_DIR/paper.jar.new" "$MC_DIR/paper.jar"
+  echo "    Paper $VER"
+else
+  echo "    Could not reach PaperMC - keeping the current paper.jar"
+fi
+
+echo "==> Updating Geyser + Floodgate"
+mkdir -p "$PLUG"
+curl -fsL -o "$PLUG/Geyser-Spigot.jar" https://download.geysermc.org/v2/projects/geyser/versions/latest/builds/latest/downloads/spigot || echo "    (Geyser download failed - kept old one)"
+curl -fsL -o "$PLUG/floodgate-spigot.jar" https://download.geysermc.org/v2/projects/floodgate/versions/latest/builds/latest/downloads/spigot || echo "    (Floodgate download failed - kept old one)"
+
+echo "==> Installing PartyGames"
+curl -fL -o "$PLUG/PartyGames.jar" "$REPO_RAW/dist/PartyGames.jar"
+mkdir -p "$PLUG/PartyGames"
+CFG="$PLUG/PartyGames/config.yml"
+[ -f "$CFG" ] || unzip -p "$PLUG/PartyGames.jar" config.yml > "$CFG"
+
+CUR_KEY=$(grep -E '^\s*api-key:' "$CFG" | head -1 | sed -E 's/.*api-key:\s*"?([^"]*)"?.*/\1/')
+if [ -z "$CUR_KEY" ] && [ -r /dev/tty ]; then
+  echo
+  echo "  Trivia and Minemillion use Google Gemini for AI questions."
+  echo "  Get a free key at https://aistudio.google.com/apikey"
+  printf "  Paste your Gemini API key (or press Enter to skip): "
+  read -r KEY < /dev/tty || KEY=""
+  KEY=$(echo "$KEY" | tr -d '[:space:]"')
+  if [ -n "$KEY" ]; then
+    sed -i -E "s|^(\s*api-key:).*|\1 \"$KEY\"|" "$CFG"
+    echo "  Key saved."
+  else
+    echo "  Skipped - the games will use the built-in offline questions. Add a key later with: /pg setkey <key>"
+  fi
+fi
+
+echo "==> Server settings for mini-games"
+PROPS="$MC_DIR/server.properties"
+setprop() { if grep -q "^$1=" "$PROPS"; then sed -i "s|^$1=.*|$1=$2|" "$PROPS"; else echo "$1=$2" >> "$PROPS"; fi; }
+setprop allow-flight true
+setprop spawn-protection 0
+setprop max-players 20
+
+echo "==> Updating the service to use Java 25"
+sed -i -E "s|^ExecStart=.*|ExecStart=$JAVA_BIN -Xms2G -Xmx3G -XX:+UseG1GC -jar paper.jar nogui|" /etc/systemd/system/minecraft.service
+chown -R $MC_USER:$MC_USER /home/$MC_USER
+systemctl daemon-reload
+systemctl start minecraft
+
+# helper to op players without an attached console
+cat > /home/$MC_USER/op.sh <<'EOS'
+#!/usr/bin/env bash
+# usage: op.sh <player>   - adds the player to ops.json and restarts the server
+[ -n "$1" ] || { echo "usage: $0 <player>"; exit 1; }
+cd /home/mc/server
+UUID=$(curl -fsSL "https://api.mojang.com/users/profiles/minecraft/$1" | jq -r '.id // empty')
+[ -n "$UUID" ] || { echo "Player not found (Java name needed)"; exit 1; }
+UUID=$(echo "$UUID" | sed -E 's/(.{8})(.{4})(.{4})(.{4})(.{12})/\1-\2-\3-\4-\5/')
+[ -f ops.json ] || echo "[]" > ops.json
+jq --arg u "$UUID" --arg n "$1" 'map(select(.uuid != $u)) + [{"uuid":$u,"name":$n,"level":4,"bypassesPlayerLimit":false}]' ops.json > ops.tmp && mv ops.tmp ops.json
+chown mc:mc ops.json
+systemctl restart minecraft
+echo "$1 is now an admin (server restarting)."
+EOS
+chmod +x /home/$MC_USER/op.sh
+
+echo "==> Waiting for the server to start (up to 3 minutes)..."
+OK=0
+for i in $(seq 1 90); do
+  sleep 2
+  if journalctl -u minecraft --since "-5min" --no-pager 2>/dev/null | grep -q "PartyGames ready"; then OK=1; break; fi
+  if journalctl -u minecraft --since "-5min" --no-pager 2>/dev/null | grep -q "Error occurred while enabling PartyGames"; then break; fi
+done
+
+IP=$(curl -fsSL -4 https://ifconfig.me 2>/dev/null || hostname -I | awk '{print $1}')
+if [ "$OK" = 1 ]; then
+cat <<EOF
+
+=====================================================
+ PartyGames is installed and running!
+ Join: $IP  (Bedrock: port 19132)
+ You spawn in the lobby - click an NPC or use the compass.
+
+ Make yourself admin (Java name):  /home/$MC_USER/op.sh YourName
+ Admin commands in game: /pg start <game>, /pg stop, /pg setkey <key>
+=====================================================
+EOF
+else
+  echo
+  echo "!! The server didn't report 'PartyGames ready' yet. Last log lines:"
+  journalctl -u minecraft -n 40 --no-pager || true
+  echo
+  echo "Send a screenshot of the lines above if something looks wrong."
+fi
+
