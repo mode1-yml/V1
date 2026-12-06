@@ -16,6 +16,7 @@ import { initMarquee } from './modules/marquee.js';
 import { initHeader, initMenu, initAnchors, initCursor, initMagnetic } from './modules/ui.js';
 import { buildGames, initGames } from './modules/games.js';
 import { initChessBoards } from './modules/chessboards.js';
+import { initLiveRooms } from './modules/liverooms.js';
 
 gsap.registerPlugin(ScrollTrigger, SplitText);
 const safe = (name, fn) => { try { return fn(); } catch (e) { console.warn(`[${name}]`, e); return null; } };
@@ -25,6 +26,7 @@ async function boot() {
   stopScroll();
   buildGames();
   safe('chessboards', initChessBoards);
+  safe('liverooms', initLiveRooms);
   await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 2500))]);
   safe('fit', () => fitText('.footer__word', 0.98));
 

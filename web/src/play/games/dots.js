@@ -1,4 +1,5 @@
 import { esc, attr } from './common.js';
+import { initials } from '../ui.js';
 
 export default {
   render(c) {
@@ -9,7 +10,7 @@ export default {
     const myTurn = turnId === c.me && !v.over;
     const counts = v.order.map((_, k) => v.boxes.filter((b) => b === k).length);
     let svg = `<svg class="dots__svg" viewBox="0 0 ${W * S + 2 * P} ${H * S + 2 * P}" role="img" aria-label="Dots and boxes board">`;
-    v.boxes.forEach((o, i) => { if (o >= 0) { const r = Math.floor(i / W), cc = i % W; svg += `<rect x="${P + cc * S + 4}" y="${P + r * S + 4}" width="${S - 8}" height="${S - 8}" rx="6" fill="${v.colors[o]}" opacity=".85"/><text x="${P + cc * S + S / 2}" y="${P + r * S + S / 2 + 7}" text-anchor="middle" font-size="20">${esc(c.member(v.order[o])?.icon || '')}</text>`; } });
+    v.boxes.forEach((o, i) => { if (o >= 0) { const r = Math.floor(i / W), cc = i % W; svg += `<rect x="${P + cc * S + 4}" y="${P + r * S + 4}" width="${S - 8}" height="${S - 8}" rx="6" fill="${v.colors[o]}" opacity=".85"/><text x="${P + cc * S + S / 2}" y="${P + r * S + S / 2 + 7}" text-anchor="middle" font-size="18" font-weight="700" fill="#111">${esc(initials(c.member(v.order[o])?.name))}</text>`; } });
     const line = (kind, r, cc, x1, y1, x2, y2, owner) => {
       const isLast = v.last && v.last.kind === kind && v.last.r === r && v.last.c === cc;
       if (owner >= 0) return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${v.colors[owner]}" stroke-width="${isLast ? 9 : 7}" stroke-linecap="round"/>`;

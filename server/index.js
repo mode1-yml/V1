@@ -3,8 +3,9 @@ import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Server } from 'socket.io';
-import { Room, getRoom, sanitizeProfile, roomCount } from './rooms.js';
+import { Room, getRoom, sanitizeProfile, roomCount, publicRooms } from './rooms.js';
 import { GAMES, catalog } from './games/index.js';
+import { setAvatar, serveAvatar } from './avatars.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
@@ -16,6 +17,14 @@ const server = http.createServer(app);
 const io = new Server(server, { maxHttpBufferSize: 2e6 });
 
 app.get('/api/games', (req, res) => res.json(catalog()));
+app.get('/avatar/:pid', serveAvatar);
+app.get('/api/rooms', (req, res) => { res.set('Cache-Control', 'no-store'); res.json(publicRooms()); });
+// ICE servers for voice chat. STUN is free; set TURN_URL / TURN_USER / TURN_PASS for players behind strict NATs.
+app.get('/api/ice', (req, res) => {
+  const ice = [{ urls: (process.env.STUN_URLS || 'stun:stun.l.google.com:19302,stun:stun1.l.google.com:19302').split(',') }];
+  if (process.env.TURN_URL) ice.push({ urls: process.env.TURN_URL.split(','), username: process.env.TURN_USER || '', credential: process.env.TURN_PASS || '' });
+  res.json(ice);
+});
 app.get('/api/health', (req, res) => res.json({ ok: true, rooms: roomCount() }));
 
 // pretty invite links: /play and /play/ABCD both serve the play app
@@ -53,6 +62,12 @@ io.on('connection', (socket) => {
     if (r) r.join(pid, socket.data.profile, socket);
   }));
 
+  socket.on('avatar', safe((dataUrl) => {
+    const url = setAvatar(pid, dataUrl);
+    room()?.broadcast();
+    return { ok: true, url };
+  }));
+
   socket.on('room:create', safe((gameId) => {
     room()?.detach(pid, socket);
     const r = new Room(io, GAMES[gameId] ? gameId : 'chess');
@@ -73,10 +88,16 @@ io.on('connection', (socket) => {
   socket.on('room:opts', safe((o) => room()?.setOpts(pid, o)));
   socket.on('room:start', safe(() => room()?.start(pid)));
   socket.on('room:end', safe(() => room()?.endGame(pid)));
+  socket.on('room:public', safe((on) => room()?.setPublic(pid, on)));
   socket.on('room:reset', safe(() => room()?.resetScores(pid)));
   socket.on('room:kick', safe((t) => room()?.kick(pid, t)));
   socket.on('chat', safe((t) => room()?.say(pid, t)));
   socket.on('act', safe((msg) => room()?.act(pid, msg) ?? { error: 'Not in a room.' }));
+  socket.on('voice:join', safe((st) => room()?.voiceJoin(pid, socket, st) ?? { error: 'Not in a room.' }));
+  socket.on('voice:leave', safe(() => room()?.voiceLeave(pid)));
+  socket.on('voice:signal', safe((m) => room()?.voiceSignal(pid, socket, String(m?.to || ''), m?.data)));
+  socket.on('voice:state', safe((st) => room()?.voiceState(pid, st)));
+  socket.on('voice:force', safe((m) => room()?.voiceForce(pid, String(m?.to || ''), m?.on)));
   socket.on('disconnect', () => room()?.detach(pid, socket));
 });
 

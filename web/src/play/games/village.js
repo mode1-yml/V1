@@ -27,7 +27,7 @@ export default {
         const targets = alive.filter((id) => (v.role === 'wolf' ? !v.wolves.includes(id) : v.role === 'seer' ? id !== c.me : true));
         const label = { kill: 'Eliminate', see: 'Look at', save: 'Protect' }[verb];
         html += `<p class="turn is-me">${v.role === 'wolf' ? 'Choose your victim' : v.role === 'seer' ? 'Choose someone to look at' : 'Choose someone to protect'}${v.acted ? ' (you can change your pick)' : ''}:</p>
-          <div class="vote">${targets.map((id) => { const wv = v.wolfVotes ? Object.entries(v.wolfVotes).filter(([, t]) => t === id).map(([w]) => c.member(w)?.icon).join('') : ''; return `<button type="button" class="vote__btn ${v.myNight === id ? 'is-on' : ''}" data-act="${attr({ type: verb, target: id })}" ${v.role === 'seer' && v.acted ? 'disabled' : ''}>${c.avatar(id, 44)}<span>${label} ${esc(c.member(id)?.name)}</span>${wv ? `<i class="tag">${wv}</i>` : ''}</button>`; }).join('')}</div>`;
+          <div class="vote">${targets.map((id) => { const wv = v.wolfVotes ? Object.entries(v.wolfVotes).filter(([, t]) => t === id).map(([w]) => c.avatar(w, 18)).join('') : ''; return `<button type="button" class="vote__btn ${v.myNight === id ? 'is-on' : ''}" data-act="${attr({ type: verb, target: id })}" ${v.role === 'seer' && v.acted ? 'disabled' : ''}>${c.avatar(id, 44)}<span>${label} ${esc(c.member(id)?.name)}</span>${wv ? `<i class="tag">${wv}</i>` : ''}</button>`; }).join('')}</div>`;
       }
     }
     if (v.phase === 'day') {

@@ -1,9 +1,9 @@
 // Room + session manager. Every game module plugs into the same small API.
 import { GAMES } from './games/index.js';
+import { avatarUrl } from './avatars.js';
 
 const rooms = new Map(); // code -> room
 const CHAT_KEEP = 80;
-const ICONS = new Set(['🦊','🐼','🐸','🐙','🦄','🐯','🐵','🐧','🦁','🐨','🐲','👾','🤖','👻','🎃','🍕','🌵','🚀','⚡','🌈','🐳','🦉','🐝','🍩','🎸','🧠','🦖','🐢','🍉','🔥']);
 
 const clean = (s, n) => String(s ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n);
 
@@ -17,7 +17,6 @@ function newCode() {
 export function sanitizeProfile(p = {}) {
   return {
     name: clean(p.name, 18) || 'Player',
-    icon: ICONS.has(p.icon) ? p.icon : '🦊',
     color: /^#[0-9a-f]{6}$/i.test(p.color) ? p.color : '#ff5a1f',
   };
 }
@@ -26,6 +25,7 @@ export class Room {
   constructor(io, gameId) {
     this.io = io;
     this.code = newCode();
+    this.voice = new Map(); // pid -> { sid, muted, deaf, forced }
     this.members = new Map(); // pid -> { id, name, icon, color, sockets:Set, joinedAt }
     this.order = [];
     this.hostId = null;
@@ -36,11 +36,51 @@ export class Room {
     this.scores = {};
     this.chat = [];
     this.emptySince = null;
+    this.public = true;
     rooms.set(this.code, this);
   }
 
   get connected() { return this.order.map((id) => this.members.get(id)).filter((m) => m && m.sockets.size); }
-  pub(m) { return { id: m.id, name: m.name, icon: m.icon, color: m.color, online: m.sockets.size > 0 }; }
+  pub(m) {
+    const v = this.voice.get(m.id);
+    return { id: m.id, name: m.name, color: m.color, pic: avatarUrl(m.id), online: m.sockets.size > 0, voice: v ? { muted: v.muted || v.forced, deaf: v.deaf, forced: v.forced } : null };
+  }
+
+  // ---------- voice (WebRTC mesh; the server only relays signalling) ----------
+  voiceJoin(pid, socket, st = {}) {
+    if (!this.members.has(pid)) throw new Error('Join the room first.');
+    const prev = this.voice.get(pid);
+    if (prev && prev.sid !== socket.id) this.voiceLeave(pid); // moved to another tab
+    const peers = [...this.voice.keys()].filter((id) => id !== pid);
+    this.voice.set(pid, { sid: socket.id, muted: !!st.muted, deaf: !!st.deaf, forced: prev?.forced || false });
+    this.broadcast();
+    return { ok: true, peers };
+  }
+  voiceLeave(pid) {
+    if (!this.voice.delete(pid)) return;
+    this.io.to(this.code).emit('voice:left', { pid });
+    this.broadcast();
+  }
+  voiceSignal(pid, socket, to, data) {
+    const me = this.voice.get(pid), them = this.voice.get(to);
+    if (!me || me.sid !== socket.id || !them) return;
+    if (!data || typeof data !== 'object' || JSON.stringify(data).length > 20000) return;
+    this.io.sockets.sockets.get(them.sid)?.emit('voice:signal', { from: pid, data });
+  }
+  voiceState(pid, st = {}) {
+    const v = this.voice.get(pid);
+    if (!v) return;
+    v.muted = !!st.muted;
+    v.deaf = !!st.deaf;
+    this.broadcast();
+  }
+  voiceForce(pid, target, on) {
+    if (pid !== this.hostId) throw new Error('Only the host can do that.');
+    const v = this.voice.get(target);
+    if (!v) throw new Error('That player is not in voice.');
+    v.forced = !!on;
+    this.broadcast();
+  }
 
   join(pid, profile, socket) {
     let m = this.members.get(pid);
@@ -50,7 +90,7 @@ export class Room {
       this.members.set(pid, m);
       this.order.push(pid);
       if (this.scores[pid] == null) this.scores[pid] = 0;
-      this.system(`${profile.icon} ${profile.name} joined`);
+      this.system(`${profile.name} joined`);
     }
     Object.assign(m, profile);
     m.sockets.add(socket);
@@ -66,6 +106,7 @@ export class Room {
     if (!m) return;
     m.sockets.delete(socket);
     socket.leave(this.code);
+    if (this.voice.get(pid)?.sid === socket.id) this.voiceLeave(pid);
     if (pid === this.hostId && !m.sockets.size) {
       const next = this.connected[0];
       if (next) this.hostId = next.id;
@@ -77,10 +118,11 @@ export class Room {
   leave(pid) {
     const m = this.members.get(pid);
     if (!m) return;
+    this.voiceLeave(pid);
     for (const s of m.sockets) { s.leave(this.code); s.data.room = null; }
     this.members.delete(pid);
     this.order = this.order.filter((x) => x !== pid);
-    this.system(`${m.icon} ${m.name} left`);
+    this.system(`${m.name} left`);
     if (this.game && this.game.players.some((p) => p.id === pid) && this.status === 'playing') {
       this.runGame(() => this.game.mod.onLeave?.(this.game.state, pid, this.api()));
       const left = this.game?.players.filter((p) => this.members.has(p.id)).length ?? 0;
@@ -109,7 +151,7 @@ export class Room {
       this.runGame(() => { swallow = this.game.mod.onChat(this.game.state, pid, text, this.api()) === true; });
       if (swallow) return;
     }
-    this.pushChat({ from: pid, name: m.name, icon: m.icon, color: m.color, text });
+    this.pushChat({ from: pid, name: m.name, color: m.color, text });
     this.broadcast();
   }
 
@@ -139,7 +181,7 @@ export class Room {
   start(pid) {
     if (pid !== this.hostId) throw new Error('Only the host can start.');
     const mod = GAMES[this.gameId];
-    const players = this.connected.map((m) => ({ id: m.id, name: m.name, icon: m.icon, color: m.color }));
+    const players = this.connected.map((m) => ({ id: m.id, name: m.name, color: m.color, pic: avatarUrl(m.id) }));
     if (players.length < mod.minPlayers) throw new Error(`${mod.name} needs at least ${mod.minPlayers} players.`);
     if (players.length > mod.maxPlayers) throw new Error(`${mod.name} supports up to ${mod.maxPlayers} players.`);
     this.clearGame();
@@ -156,6 +198,22 @@ export class Room {
     this.clearGame();
     this.status = 'lobby';
     this.broadcast();
+  }
+
+  setPublic(pid, on) {
+    if (pid !== this.hostId) return;
+    this.public = !!on;
+    this.broadcast();
+  }
+
+  listing() {
+    const mod = GAMES[this.gameId];
+    const host = this.members.get(this.hostId);
+    return {
+      code: this.code, gameId: this.gameId, game: mod.name, emoji: mod.emoji, hue: mod.hue,
+      host: host ? { name: host.name, color: host.color, pic: avatarUrl(host.id) } : null,
+      players: this.connected.length, max: mod.maxPlayers, status: this.status,
+    };
   }
 
   resetScores(pid) {
@@ -244,6 +302,7 @@ export class Room {
       me: pid,
       gameId: this.gameId,
       opts: this.opts,
+      public: this.public,
       status: this.status,
       members: this.order.map((id) => this.pub(this.members.get(id))),
       scores: this.scores,
@@ -279,3 +338,10 @@ setInterval(() => {
 }, 60 * 1000).unref();
 
 export function roomCount() { return rooms.size; }
+export function publicRooms() {
+  return [...rooms.values()]
+    .filter((r) => r.public && r.connected.length > 0)
+    .map((r) => r.listing())
+    .sort((a, b) => (a.status === 'lobby' ? 0 : 1) - (b.status === 'lobby' ? 0 : 1) || b.players - a.players)
+    .slice(0, 50);
+}

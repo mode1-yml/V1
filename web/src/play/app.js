@@ -4,8 +4,10 @@ import '@fontsource-variable/jetbrains-mono';
 import '../styles/play.css';
 import { io } from 'socket.io-client';
 import { GAME_META, metaById } from '../../../shared/games-meta.js';
-import { ICONS, COLORS, esc, attr, toast, chip, avatar } from './ui.js';
+import { COLORS, esc, attr, toast, chip, avatar } from './ui.js';
+import { mountAvatarEditor } from './avatar-edit.js';
 import { RENDERERS } from './games/index.js';
+import { voice, initVoice, syncVoice, joinVoice, leaveVoice, toggleMute, toggleDeafen, forceMute, repaintSpeaking } from './voice.js';
 
 /* ---------------- identity ---------------- */
 const store = {
@@ -16,6 +18,8 @@ const store = {
   },
   get profile() { try { return JSON.parse(localStorage.getItem('mm.profile')); } catch { return null; } },
   set profile(p) { localStorage.setItem('mm.profile', JSON.stringify(p)); },
+  get pic() { return localStorage.getItem('mm.pic') || null; },
+  set pic(v) { if (v) localStorage.setItem('mm.pic', v); else localStorage.removeItem('mm.pic'); },
 };
 
 const main = document.getElementById('main');
@@ -32,6 +36,7 @@ const persisted = new Map(); // DOM nodes that survive re-renders (canvases, typ
 let persistedFor = null;
 
 const socket = io({ auth: { pid: store.pid, profile: store.profile || {} }, autoConnect: false });
+initVoice({ socket, getSnap: () => snap, onChange: () => renderVoiceDock(), toast });
 
 function send(event, payload) {
   return new Promise((resolve) => {
@@ -41,18 +46,21 @@ function send(event, payload) {
 export const act = (msg) => send('act', msg);
 
 socket.on('room', (s) => {
+  if (snap && snap.code !== s.code && (voice.on || voice.wanted)) leaveVoice();
   snap = s;
   offset = s.now - Date.now();
   if (screen !== 'room') { screen = 'room'; history.replaceState(null, '', `/play/${s.code}`); }
   render();
+  syncVoice(s);
+  repaintSpeaking();
 });
 socket.on('fx', ({ type, data }) => {
   if (type === 'toast') { if (!data.to || data.to === store.pid) toast(data.text); return; }
   const r = snap?.game && RENDERERS[snap.gameId];
   r?.fx?.(type, data, ctx());
 });
-socket.on('kicked', () => { snap = null; screen = 'home'; toast('You were removed from the room.', 'is-error'); history.replaceState(null, '', '/play'); render(); });
-socket.on('connect', () => { if (snap?.code) send('room:join', snap.code); });
+socket.on('kicked', () => { leaveVoice(); snap = null; screen = 'home'; toast('You were removed from the room.', 'is-error'); history.replaceState(null, '', '/play'); render(); });
+socket.on('connect', async () => { if (store.pic) await send('avatar', store.pic); if (snap?.code) send('room:join', snap.code); });
 socket.on('disconnect', () => toast('Connection lost. Reconnecting…', 'is-error'));
 
 /* ---------------- shared render context ---------------- */
@@ -86,50 +94,90 @@ function render() {
 function renderTopbar() {
   const p = store.profile;
   const me = document.getElementById('meChip');
-  me.innerHTML = p ? `${avatar(p, 30)}<span>${esc(p.name)}</span>` : '<span>Set up profile</span>';
+  me.innerHTML = p ? `${avatar({ ...p, id: store.pid, pic: store.pic }, 30)}<span>${esc(p.name)}</span>` : '<span>Set up profile</span>';
   me.onclick = () => { editingProfile = true; render(); };
   const rc = document.getElementById('roomChip');
   rc.hidden = !(screen === 'room' && snap);
   if (snap) rc.innerHTML = `<span class="mono">Room</span><b>${snap.code}</b><button type="button" class="btn-ghost" data-copy-link>Copy invite</button><button type="button" class="btn-ghost" data-leave>Leave</button>`;
+  renderVoiceDock();
+}
+
+const ICON = {
+  mic: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
+  micOff: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M3 3l18 18"/></svg>',
+  head: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="7" rx="1.5"/><rect x="17" y="14" width="4" height="7" rx="1.5"/></svg>',
+  headOff: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="7" rx="1.5"/><rect x="17" y="14" width="4" height="7" rx="1.5"/><path d="M3 3l18 18"/></svg>',
+  hang: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15c5-5 13-5 18 0l-2.5 2.5-3-1.5v-2.5a10 10 0 0 0-5 0V16l-3 1.5z"/></svg>',
+};
+
+function renderVoiceDock() {
+  const dock = document.getElementById('voiceDock');
+  if (!dock) return;
+  const inRoom = screen === 'room' && snap;
+  dock.hidden = !inRoom;
+  if (!inRoom) return;
+  const n = snap.members.filter((m) => m.voice).length;
+  if (!voice.on) {
+    dock.innerHTML = `<button type="button" class="vbtn vbtn--join" data-voice="join" ${voice.joining ? 'disabled' : ''}>${ICON.mic}<span>${voice.joining ? 'Connecting…' : 'Join voice'}</span>${n ? `<i class="vcount">${n}</i>` : ''}</button>`;
+    return;
+  }
+  dock.innerHTML = `<span class="vlive" title="${n} in voice"><i></i>${n}</span>
+    <button type="button" class="vbtn ${voice.muted ? 'is-off' : ''}" data-voice="mute" aria-pressed="${voice.muted}" title="${voice.forced ? 'Muted by the host' : voice.muted ? 'Unmute (M)' : 'Mute (M)'}">${voice.muted ? ICON.micOff : ICON.mic}<span>${voice.forced ? 'Host muted' : voice.muted ? 'Unmute' : 'Mute'}</span></button>
+    <button type="button" class="vbtn ${voice.deaf ? 'is-off' : ''}" data-voice="deafen" aria-pressed="${voice.deaf}" title="${voice.deaf ? 'Undeafen (D)' : 'Deafen: stop hearing others (D)'}">${voice.deaf ? ICON.headOff : ICON.head}<span>${voice.deaf ? 'Undeafen' : 'Deafen'}</span></button>
+    <button type="button" class="vbtn vbtn--leave" data-voice="leave" title="Leave voice">${ICON.hang}<span class="sr-only">Leave voice</span></button>`;
+}
+
+function voiceBadge(m, isHost) {
+  if (!m.voice) return '';
+  const icon = m.voice.deaf ? ICON.headOff : m.voice.muted ? ICON.micOff : ICON.mic;
+  const label = m.voice.forced ? 'muted by host' : m.voice.deaf ? 'deafened' : m.voice.muted ? 'muted' : 'in voice';
+  const ctl = isHost && m.id !== store.pid ? `<button type="button" class="vforce" data-force="${esc(m.id)}" data-on="${m.voice.forced ? 0 : 1}" title="${m.voice.forced ? 'Allow to talk' : 'Mute for everyone'}">${m.voice.forced ? 'Unmute' : 'Mute'}</button>` : '';
+  return `<span class="vbadge ${m.voice.muted || m.voice.deaf ? 'is-off' : ''}" title="${label}">${icon}</span>${ctl}`;
 }
 
 function renderProfile() {
-  const p = store.profile || { name: '', icon: ICONS[Math.floor(Math.random() * ICONS.length)], color: COLORS[Math.floor(Math.random() * COLORS.length)] };
+  const p = store.profile || { name: '', color: COLORS[Math.floor(Math.random() * COLORS.length)] };
+  let pic = store.pic;
   main.innerHTML = `
   <section class="panel profile">
     <p class="mono label">Your player card</p>
     <h1 class="h1">Who’s <span class="serif">playing?</span></h1>
     <form class="profile__form" id="profileForm">
-      <div class="profile__preview" id="pPreview">${avatar(p, 96)}<b>${esc(p.name || 'Your name')}</b></div>
-      <label class="field"><span class="mono">Username</span><input name="name" maxlength="18" required autocomplete="nickname" placeholder="e.g. QueenOfChaos" value="${esc(p.name)}" /></label>
-      <fieldset class="field"><legend class="mono">Pick an icon so friends recognise you</legend>
-        <div class="icon-grid">${ICONS.map((i) => `<label class="icon-opt"><input type="radio" name="icon" value="${i}" ${i === p.icon ? 'checked' : ''} /><span>${i}</span></label>`).join('')}</div>
-      </fieldset>
-      <fieldset class="field"><legend class="mono">Colour</legend>
-        <div class="color-grid">${COLORS.map((c) => `<label class="color-opt" style="--c:${c}"><input type="radio" name="color" value="${c}" ${c === p.color ? 'checked' : ''} /><span></span></label>`).join('')}</div>
-      </fieldset>
+      <div class="profile__top">
+        <div id="avaEdit"></div>
+        <div class="profile__fields">
+          <label class="field"><span class="mono">Username</span><input name="name" maxlength="18" required autocomplete="nickname" placeholder="e.g. QueenOfChaos" value="${esc(p.name)}" /></label>
+          <fieldset class="field"><legend class="mono">Ring colour</legend>
+            <div class="color-grid">${COLORS.map((c) => `<label class="color-opt" style="--c:${c}"><input type="radio" name="color" value="${c}" ${c === p.color ? 'checked' : ''} /><span></span></label>`).join('')}</div>
+          </fieldset>
+          <div class="profile__preview" id="pPreview"></div>
+        </div>
+      </div>
       <button class="btn btn--big" type="submit">Save &amp; continue →</button>
     </form>
   </section>`;
   const form = document.getElementById('profileForm');
   const preview = () => {
     const f = new FormData(form);
-    document.getElementById('pPreview').innerHTML = `${avatar({ icon: f.get('icon'), color: f.get('color'), name: f.get('name') }, 96)}<b>${esc(f.get('name') || 'Your name')}</b>`;
+    document.getElementById('pPreview').innerHTML = `<span class="mono">Preview</span> ${chip({ name: f.get('name') || 'Your name', color: f.get('color'), pic })}`;
   };
+  mountAvatarEditor(document.getElementById('avaEdit'), { initial: pic, onChange: (url) => { pic = url; preview(); } });
+  preview();
   form.addEventListener('input', preview);
-  form.addEventListener('submit', (e) => {
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const f = new FormData(form);
     const name = String(f.get('name')).trim().slice(0, 18);
     if (!name) return toast('Pick a username first.', 'is-error');
-    store.profile = { name, icon: f.get('icon'), color: f.get('color') };
+    store.profile = { name, color: f.get('color') };
+    store.pic = pic;
     editingProfile = false;
     socket.auth.profile = store.profile;
-    if (socket.connected) send('profile', store.profile);
+    if (socket.connected) { await send('avatar', store.pic || ''); send('profile', store.profile); }
     else boot();
     render();
   });
-  form.querySelector('input[name=name]').focus();
+  if (!p.name) form.querySelector('input[name=name]').focus();
 }
 
 function gameCard(g, { selectable = false, selected = false } = {}) {
@@ -160,9 +208,11 @@ function renderHome() {
         <div class="join__row"><input id="joinCode" name="code" maxlength="4" placeholder="ABCD" autocomplete="off" required value="${esc(wantRoom || '')}" /><button class="btn" type="submit">Join</button></div>
       </form>
     </div>
+    <div class="open-rooms" id="openRooms"><p class="mono label">Open rooms · join one now</p><div class="open-rooms__list"><p class="small muted">Looking for rooms…</p></div></div>
     ${featured ? `<div class="featured">${gameCard(featured)}<p class="mono">Click the card to create a room for ${esc(featured.name)}</p></div>` : ''}
     <div class="ggrid">${GAME_META.map((g) => gameCard(g)).join('')}</div>
   </section>`;
+  refreshRooms();
   document.getElementById('joinForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const code = new FormData(e.target).get('code').toString().trim().toUpperCase();
@@ -170,6 +220,22 @@ function renderHome() {
     if (res.ok) wantRoom = null;
   });
 }
+
+async function refreshRooms() {
+  const box = document.querySelector('#openRooms .open-rooms__list');
+  if (!box) return;
+  let list = [];
+  try { list = await (await fetch('/api/rooms')).json(); } catch { return; }
+  if (!document.body.contains(box)) return;
+  box.innerHTML = list.length ? list.map((r) => `<button type="button" class="oroom" style="--h:${r.hue}" data-join="${esc(r.code)}">
+      <span class="oroom__emoji" aria-hidden="true">${r.emoji}</span>
+      <span class="oroom__main"><b>${esc(r.game)}</b><small>${r.host ? `${avatar(r.host, 20)} ${esc(r.host.name)}’s room` : ''}</small></span>
+      <span class="oroom__meta mono">${r.players}/${r.max} · ${r.status === 'lobby' ? 'in lobby' : 'playing'}</span>
+      <span class="oroom__code mono">${esc(r.code)}</span>
+      <span class="btn btn--sm">${r.status === 'lobby' ? 'Join' : 'Watch'}</span></button>`).join('')
+    : '<p class="small muted">No open rooms right now. Pick a game below to start one, and it will show up here for others.</p>';
+}
+setInterval(() => { if (screen === 'home' && !editingProfile) refreshRooms(); }, 4000);
 
 function optionsForm(g, opts, editable) {
   const defs = (window.__catalog?.[g.id]?.options) || [];
@@ -211,12 +277,12 @@ function renderRoom() {
   // players + scores
   const ranked = [...snap.members].sort((a, b) => (snap.scores[b.id] || 0) - (snap.scores[a.id] || 0));
   document.getElementById('players').innerHTML = `<div class="players__head"><p class="mono label">Players · ${snap.members.length}</p>${isHost ? '<button class="btn-ghost small" data-reset>Reset scores</button>' : ''}</div>
-    <ul>${ranked.map((m) => `<li class="${m.online ? '' : 'is-off'}">${avatar(m, 34)}<span class="players__name">${esc(m.name)}${m.id === snap.hostId ? ' <i class="tag">host</i>' : ''}${m.id === store.pid ? ' <i class="tag tag--me">you</i>' : ''}</span><b class="players__score">${snap.scores[m.id] || 0}</b>${isHost && m.id !== store.pid ? `<button class="players__kick" data-kick="${m.id}" aria-label="Remove ${esc(m.name)}">✕</button>` : ''}</li>`).join('')}</ul>`;
+    <ul>${ranked.map((m) => `<li class="${m.online ? '' : 'is-off'}">${avatar(m, 34)}<span class="players__name">${esc(m.name)}${m.id === snap.hostId ? ' <i class="tag">host</i>' : ''}${m.id === store.pid ? ' <i class="tag tag--me">you</i>' : ''}${voiceBadge(m, isHost)}</span><b class="players__score">${snap.scores[m.id] || 0}</b>${isHost && m.id !== store.pid ? `<button class="players__kick" data-kick="${m.id}" aria-label="Remove ${esc(m.name)}">✕</button>` : ''}</li>`).join('')}</ul>`;
 
   // chat
   const log = document.getElementById('chatLog');
   const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
-  log.innerHTML = snap.chat.map((c) => (c.sys ? `<li class="sys">${esc(c.text)}</li>` : `<li><span class="chat__who" style="--pc:${esc(c.color)}">${esc(c.icon)} ${esc(c.name)}</span> ${esc(c.text)}</li>`)).join('');
+  log.innerHTML = snap.chat.map((c) => (c.sys ? `<li class="sys">${esc(c.text)}</li>` : `<li><span class="chat__who" style="--pc:${esc(c.color)}">${avatar(member(c.from) || { name: c.name, color: c.color }, 20)} ${esc(c.name)}</span> ${esc(c.text)}</li>`)).join('');
   if (atBottom) log.scrollTop = log.scrollHeight;
 
   const stage = document.getElementById('stage');
@@ -232,7 +298,10 @@ function renderRoom() {
         <div>${rulesHTML(g)}</div>
       </div>
       <div class="lobby__ctrl">
-        <div class="lobby__invite"><p class="mono">Invite friends with code</p><b class="code">${snap.code}</b><button class="btn btn--sm" data-copy-link>Copy invite link</button></div>
+        <div class="lobby__invite"><p class="mono">Invite friends · code</p><b class="code">${snap.code}</b>
+          <div class="invite-link"><input readonly value="${esc(location.origin)}/play/${snap.code}" aria-label="Invite link" data-select /><button class="btn btn--sm" data-copy-link>Copy link</button>${navigator.share ? '<button class="btn-ghost small" data-share>Share…</button>' : ''}</div>
+          <label class="opt public-toggle"><span class="mono">${snap.public ? '🌐 Public: listed in “Open rooms”' : '🔒 Private: invite link / code only'}</span><input type="checkbox" data-public ${snap.public ? 'checked' : ''} ${isHost ? '' : 'disabled'} /></label>
+        </div>
         <div><p class="mono label">Settings</p>${optionsForm(g, snap.opts, isHost)}</div>
         ${isHost ? `<button class="btn btn--big" data-start ${okCount ? '' : 'disabled'}>Start ${esc(g.name)} →</button>
           <p class="small muted">${okCount ? `${online} players ready.` : `Needs ${g.min}–${g.max} players. ${online} online.`}</p>
@@ -297,12 +366,31 @@ function mountSlots(root, c) {
 
 /* ---------------- global events ---------------- */
 document.addEventListener('click', async (e) => {
-  const t = e.target.closest('[data-act],[data-create],[data-pick],[data-rules],[data-start],[data-end],[data-switch],[data-copy-link],[data-leave],[data-kick],[data-reset],[data-close]');
+  const sel = e.target.closest('[data-select]');
+  if (sel) sel.select();
+  const vb = e.target.closest('[data-voice],[data-force]');
+  if (vb) {
+    const a = vb.dataset.voice;
+    if (a === 'join') joinVoice(); else if (a === 'mute') toggleMute(); else if (a === 'deafen') toggleDeafen(); else if (a === 'leave') leaveVoice();
+    else if (vb.dataset.force) forceMute(vb.dataset.force, vb.dataset.on === '1');
+    return;
+  }
+  const t = e.target.closest('[data-join],[data-share],[data-act],[data-create],[data-pick],[data-rules],[data-start],[data-end],[data-switch],[data-copy-link],[data-leave],[data-kick],[data-reset],[data-close]');
   if (!t) return;
   if (t.dataset.act) { e.preventDefault(); act(JSON.parse(t.dataset.act)); return; }
+  if (t.dataset.join) { await send('room:join', t.dataset.join); return; }
+  if (t.hasAttribute('data-share')) { try { await navigator.share({ title: 'Join my Mini Mayhem room', text: `Room code ${snap.code}`, url: `${location.origin}/play/${snap.code}` }); } catch {} return; }
   if (t.dataset.rules) { openRules(t.dataset.rules); return; }
   if (t.hasAttribute('data-close')) { document.getElementById('rules').close(); return; }
-  if (t.dataset.create) { await send('room:create', t.dataset.create); wantGame = null; return; }
+  if (t.dataset.create) {
+    const res = await send('room:create', t.dataset.create);
+    wantGame = null;
+    if (res.ok) {
+      const link = `${location.origin}/play/${res.code}`;
+      try { await navigator.clipboard.writeText(link); toast(`Room ${res.code} created. Invite link copied!`); } catch { toast(`Room ${res.code} created. Share the link from the lobby.`); }
+    }
+    return;
+  }
   if (t.dataset.pick) { switching = false; await send('room:game', t.dataset.pick); return; }
   if (t.hasAttribute('data-switch')) { switching = !switching; render(); return; }
   if (t.hasAttribute('data-start')) { await send('room:start'); return; }
@@ -310,6 +398,7 @@ document.addEventListener('click', async (e) => {
   if (t.hasAttribute('data-reset')) { await send('room:reset'); return; }
   if (t.dataset.kick) { await send('room:kick', t.dataset.kick); return; }
   if (t.hasAttribute('data-leave')) {
+    leaveVoice();
     await send('room:leave');
     snap = null; screen = 'home'; persisted.clear();
     history.replaceState(null, '', '/play');
@@ -322,6 +411,7 @@ document.addEventListener('click', async (e) => {
   }
 });
 document.addEventListener('change', (e) => {
+  if (e.target.matches('[data-public]')) { send('room:public', e.target.checked); return; }
   const el = e.target.closest('[data-opt]');
   if (!el) return;
   send('room:opts', { [el.dataset.opt]: el.type === 'checkbox' ? el.checked : el.value });
@@ -367,3 +457,10 @@ async function boot() {
 
 render();
 if (store.profile) boot();
+
+// voice shortcuts: M = mute, D = deafen (ignored while typing)
+document.addEventListener('keydown', (e) => {
+  if (!voice.on || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input,textarea,select,[contenteditable]')) return;
+  if (e.key === 'm' || e.key === 'M') toggleMute();
+  else if (e.key === 'd' || e.key === 'D') toggleDeafen();
+});
