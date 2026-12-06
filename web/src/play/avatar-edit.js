@@ -92,4 +92,5 @@ export function mountAvatarEditor(root, { initial, onChange }) {
     empty.innerHTML = '<span>📷</span><b>Add a picture</b><small>JPG, PNG or WebP</small>';
     onChange(null);
   });
+  return { load };
 }

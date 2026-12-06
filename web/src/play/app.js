@@ -6,6 +6,7 @@ import { io } from 'socket.io-client';
 import { GAME_META, metaById } from '../../../shared/games-meta.js';
 import { COLORS, esc, attr, toast, chip, avatar } from './ui.js';
 import { mountAvatarEditor } from './avatar-edit.js';
+import { PRESETS, PRESET_GROUPS, presetUrl } from './presets.js';
 import { RENDERERS } from './games/index.js';
 import { voice, initVoice, syncVoice, joinVoice, leaveVoice, toggleMute, toggleDeafen, forceMute, repaintSpeaking } from './voice.js';
 
@@ -153,6 +154,9 @@ function renderProfile() {
           <div class="profile__preview" id="pPreview"></div>
         </div>
       </div>
+      <fieldset class="presets"><legend class="mono">Or pick a ready-made picture</legend>
+        ${PRESET_GROUPS.map(([g, label]) => `<p class="presets__group mono">${label}</p><div class="presets__grid">${PRESETS.filter((x) => x.group === g).map((x) => `<button type="button" class="preset" data-preset="${x.id}" title="${esc(x.label)}"><img src="${presetUrl(x.id)}" alt="${esc(x.label)}" loading="lazy" width="64" height="64" /></button>`).join('')}</div>`).join('')}
+      </fieldset>
       <button class="btn btn--big" type="submit">Save &amp; continue →</button>
     </form>
   </section>`;
@@ -161,7 +165,14 @@ function renderProfile() {
     const f = new FormData(form);
     document.getElementById('pPreview').innerHTML = `<span class="mono">Preview</span> ${chip({ name: f.get('name') || 'Your name', color: f.get('color'), pic })}`;
   };
-  mountAvatarEditor(document.getElementById('avaEdit'), { initial: pic, onChange: (url) => { pic = url; preview(); } });
+  const editor = mountAvatarEditor(document.getElementById('avaEdit'), { initial: pic, onChange: (url) => { pic = url; preview(); } });
+  const choosePreset = (id) => {
+    editor.load(presetUrl(id));
+    form.querySelectorAll('.preset').forEach((b) => b.classList.toggle('is-on', b.dataset.preset === id));
+  };
+  form.addEventListener('click', (e) => { const b = e.target.closest('[data-preset]'); if (b) choosePreset(b.dataset.preset); });
+  // first visit: start with a random picture so nobody is a blank circle
+  if (!pic && !store.profile) choosePreset(PRESETS[Math.floor(Math.random() * PRESETS.length)].id);
   preview();
   form.addEventListener('input', preview);
   form.addEventListener('submit', async (e) => {

@@ -542,3 +542,13 @@ ol { list-style: none; margin: 0; padding: 0; }
   .vbtn { padding-inline: 10px; }
 }
 @media (max-width: 520px) { .topbar:has(#voiceDock:not([hidden])) .topbar__logo span { display: none; } }
+
+/* preset avatars */
+.presets { border: 0; padding: 0; margin: 4px 0 26px; min-width: 0; }
+.presets legend { color: var(--muted); margin-bottom: 10px; }
+.presets__group { color: var(--muted); font-size: 11px; margin: 14px 0 8px; }
+.presets__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 8px; }
+.preset { aspect-ratio: 1; border-radius: 50%; overflow: hidden; padding: 0; border: 2px solid transparent; background: var(--panel-2); transition: transform .15s, border-color .15s; }
+.preset img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.preset:hover { transform: scale(1.08); }
+.preset.is-on { border-color: var(--ember); box-shadow: 0 0 0 3px rgb(255 90 31 / .3); }
