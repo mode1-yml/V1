@@ -1,0 +1,50 @@
+import { GAME_META } from '../../shared/games-meta.js';
+import chess from './chess.js';
+import { makeImposter, imposterOptions } from './imposter.js';
+import colorrush from './colorrush.js';
+import telephone from './telephone.js';
+import sketchrace from './sketchrace.js';
+import liarsdice from './liarsdice.js';
+import bluff from './bluff.js';
+import boomdeck from './boomdeck.js';
+import twotruths from './twotruths.js';
+import oddquestion from './oddquestion.js';
+import mindmeld from './mindmeld.js';
+import wordchain from './wordchain.js';
+import lineup from './lineup.js';
+import dots from './dots.js';
+import reaction from './reaction.js';
+import typerace from './typerace.js';
+import village from './village.js';
+
+const num = (key, label, values, def) => ({ key, label, type: 'select', default: def, choices: values.map((v) => ({ value: v, label: String(v) })) });
+
+const LOGIC = {
+  chess: { mod: chess },
+  imposter: { mod: makeImposter(false), options: imposterOptions },
+  'imposter-sketch': { mod: makeImposter(true), options: imposterOptions },
+  colorrush: { mod: colorrush },
+  telephone: { mod: telephone },
+  sketchrace: { mod: sketchrace, options: [num('rounds', 'Rounds', [1, 2, 3], 1)] },
+  liarsdice: { mod: liarsdice, options: [num('dice', 'Dice each', [3, 4, 5, 6], 5)] },
+  bluff: { mod: bluff },
+  boomdeck: { mod: boomdeck },
+  twotruths: { mod: twotruths },
+  oddquestion: { mod: oddquestion },
+  mindmeld: { mod: mindmeld, options: [num('rounds', 'Prompts', [3, 5, 8, 10], 5)] },
+  wordchain: { mod: wordchain, options: [num('lives', 'Lives', [1, 2, 3, 5], 3)] },
+  lineup: { mod: lineup },
+  dots: { mod: dots, options: [{ key: 'size', label: 'Board', type: 'select', default: 'auto', choices: [{ value: 'auto', label: 'Auto' }, ...[4, 5, 6, 8].map((v) => ({ value: v, label: `${v}×${v}` }))] }] },
+  reaction: { mod: reaction, options: [num('rounds', 'Rounds', [3, 5, 7, 10], 5)] },
+  typerace: { mod: typerace },
+  village: { mod: village },
+};
+
+export const GAMES = {};
+for (const meta of GAME_META) {
+  const l = LOGIC[meta.id];
+  if (!l) throw new Error(`Missing logic for ${meta.id}`);
+  GAMES[meta.id] = { ...l.mod, ...meta, minPlayers: meta.min, maxPlayers: meta.max, options: l.options || [] };
+}
+
+export const catalog = () => GAME_META.map((m) => ({ ...m, options: GAMES[m.id].options }));

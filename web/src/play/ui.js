@@ -1,0 +1,30 @@
+// Small shared helpers for the play app.
+export const ICONS = ['🦊','🐼','🐸','🐙','🦄','🐯','🐵','🐧','🦁','🐨','🐲','👾','🤖','👻','🎃','🍕','🌵','🚀','⚡','🌈','🐳','🦉','🐝','🍩','🎸','🧠','🦖','🐢','🍉','🔥'];
+export const COLORS = ['#ff5a1f', '#ffb020', '#c6f432', '#2ecc71', '#19d3d3', '#3d7bff', '#7c5cff', '#d45cff', '#ff4fa3', '#ece8e1'];
+
+const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ESC[c]);
+export const attr = (o) => esc(JSON.stringify(o));
+
+export function toast(text, kind = '') {
+  const box = document.getElementById('toasts');
+  const t = document.createElement('div');
+  t.className = `toast ${kind}`;
+  t.textContent = text;
+  box.appendChild(t);
+  requestAnimationFrame(() => t.classList.add('is-in'));
+  setTimeout(() => { t.classList.remove('is-in'); setTimeout(() => t.remove(), 400); }, 3200);
+}
+
+/** Render a player chip from a member/profile object. */
+export function chip(p, extra = '') {
+  if (!p) return '<span class="pchip is-ghost">?</span>';
+  return `<span class="pchip ${extra}" style="--pc:${esc(p.color)}"><i>${esc(p.icon)}</i><b>${esc(p.name)}</b></span>`;
+}
+export function avatar(p, size = 40) {
+  if (!p) return '';
+  return `<span class="avatar" style="--pc:${esc(p.color)};--s:${size}px" title="${esc(p.name)}">${esc(p.icon)}</span>`;
+}
+
+/** Seconds-left badge, kept fresh by the app's clock. */
+export const countdown = (deadline, label = '') => `<span class="countdown" data-deadline="${deadline}">${esc(label)}<b>–</b></span>`;

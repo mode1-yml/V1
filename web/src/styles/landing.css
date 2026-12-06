@@ -1,0 +1,83 @@
+/* Mini Mayhem landing page: additions on top of the immersive base styles */
+.btn-hero {
+  display: inline-flex; align-items: center; gap: 12px; height: 56px; padding: 0 28px; border-radius: 99px;
+  background: var(--ember); color: var(--ink); font-weight: 600; font-size: 16px; transition: background-color .3s;
+}
+.btn-hero:hover { background: var(--bone); }
+.display { font-size: clamp(48px, 8.4vw, 150px); letter-spacing: -0.045em; line-height: 0.9; font-weight: 600; font-stretch: 108%; }
+.display .serif, .contact__title .serif { color: var(--ember); }
+.section .label, .contact .label { display: flex; gap: 10px; align-items: center; color: var(--muted); margin-bottom: 26px; }
+.mono { font-family: var(--f-mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+.serif { font-family: var(--f-serif); font-style: italic; font-weight: 400; }
+.manifesto__foot b { color: var(--bone); font-weight: 500; font-size: 14px; }
+
+/* games list */
+.games { position: relative; }
+.games__filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 28px; }
+.chipbtn { height: 38px; padding: 0 16px; border-radius: 99px; border: 1px solid var(--line); font-size: 14px; color: var(--muted); transition: color .3s, border-color .3s, background-color .3s; }
+.chipbtn i { font-style: normal; font-family: var(--f-mono); font-size: 11px; opacity: .7; }
+.chipbtn:hover { color: var(--bone); border-color: rgba(236,232,225,.4); }
+.chipbtn.is-on { background: var(--bone); color: var(--ink); border-color: var(--bone); }
+.games__list .work__item a { grid-template-columns: 64px 1fr auto 140px; }
+.games__name { display: grid; gap: 6px; }
+.games .work__title { font-size: clamp(30px, 4.6vw, 80px); }
+.games__blurb { color: var(--muted); font-size: 15px; max-width: 60ch; transition: color .4s; }
+.work__item a:hover .games__blurb { color: rgba(236,232,225,.8); }
+.games__thumb { font-size: 44px; line-height: 1; aspect-ratio: auto !important; }
+.work__item[hidden] { display: none; }
+.pv { position: absolute; inset: 0; opacity: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 10px; padding: 24px; color: var(--bone);
+  background: radial-gradient(circle at 50% 30%, hsl(var(--h) 90% 58% / .9), hsl(var(--h) 70% 22%) 62%, #0d0d0f); }
+.pv__emoji { position: absolute; left: 50%; top: 36%; transform: translate(-50%, -50%); font-size: clamp(90px, 9vw, 150px); line-height: 1; filter: drop-shadow(0 20px 30px rgba(0,0,0,.45)); }
+.pv__meta { opacity: .8; }
+.pv p { font-size: 16px; line-height: 1.35; font-weight: 500; letter-spacing: -.01em; }
+
+/* rules drawer */
+.gd__art { height: 180px; border-radius: 8px; display: grid; place-items: center; font-size: 96px; background: radial-gradient(circle at 50% 110%, hsl(var(--h) 90% 55% / .8), hsl(var(--h) 60% 14%) 70%); }
+.lesson__body .tags { display: flex; gap: 8px; flex-wrap: wrap; }
+.lesson__body .tags span { border: 1px solid var(--line); border-radius: 99px; padding: 5px 12px; color: var(--muted); }
+
+/* chess boards */
+.chessx__intro { font-size: clamp(18px, 1.7vw, 24px); line-height: 1.4; max-width: 46ch; color: rgba(236,232,225,.8); margin: -20px 0 clamp(40px, 6vw, 80px); }
+.chessx__boards { display: grid; grid-template-columns: 0.7fr 1fr 1.2fr 1.2fr; gap: clamp(16px, 2.4vw, 40px); align-items: end; }
+.cboard { display: grid; gap: 14px; }
+.cboard__svg svg { width: 100%; height: auto; overflow: visible; }
+.cboard .sq.l { fill: #e9dfcf; }
+.cboard .sq.d { fill: #a98a6a; }
+.cboard .pz { font-size: 17px; text-anchor: middle; stroke: rgba(0,0,0,.7); stroke-width: .6px; paint-order: stroke; }
+.cboard figcaption { display: grid; gap: 4px; border-top: 1px solid var(--line); padding-top: 12px; }
+.cboard figcaption b { font-size: 22px; letter-spacing: -.03em; font-weight: 600; }
+.cboard figcaption .mono { color: var(--muted); }
+
+/* how it works (light) */
+.how { background: var(--bone); color: var(--ink); overflow: hidden; }
+.how .label { color: var(--muted-dark); }
+.how__art { position: absolute; right: 0; top: 0; width: 48%; height: 100%; object-fit: cover; object-position: 30% 50%; mask-image: linear-gradient(to right, transparent, #000 40%); -webkit-mask-image: linear-gradient(to right, transparent, #000 40%); opacity: .9; }
+.how .wrap { position: relative; }
+.how__steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(24px, 3vw, 48px); margin-top: clamp(48px, 7vw, 100px); }
+.how .step { background: rgba(243,240,235,.86); backdrop-filter: blur(6px); padding: 22px 18px 26px; border-radius: 6px; }
+
+/* contact */
+.contact__bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .16; mix-blend-mode: screen; pointer-events: none; }
+.contact .wrap, .contact .footer { position: relative; }
+.joinbar { display: flex; gap: 8px; margin-top: 4px; }
+.joinbar input { width: 120px; height: 48px; border-radius: 99px; border: 1px solid var(--line); background: rgba(255,255,255,.04); color: var(--bone); text-align: center; font-family: var(--f-mono); font-size: 18px; letter-spacing: .2em; text-transform: uppercase; }
+.joinbar input:focus { outline: none; border-color: var(--ember); }
+.joinbar button { height: 48px; padding: 0 18px; border-radius: 99px; background: var(--bone); color: var(--ink); font-weight: 600; }
+.joinbar button:hover { background: var(--ember); }
+
+@media (max-width: 1100px) {
+  .chessx__boards { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 900px) {
+  .games__list .work__item a { grid-template-columns: 40px 1fr auto; }
+  .how__steps { grid-template-columns: 1fr; }
+  .how__art { width: 100%; height: 40%; top: auto; bottom: 0; mask-image: linear-gradient(to bottom, transparent, #000 50%); -webkit-mask-image: linear-gradient(to bottom, transparent, #000 50%); opacity: .5; }
+}
+@media (max-width: 640px) {
+  .games__list .work__item a { grid-template-columns: 1fr auto; grid-template-areas: "thumb year" "title title"; }
+  .games__thumb { width: auto !important; font-size: 34px; border-radius: 0; }
+  .games__name { grid-area: title; }
+  .games .work__title { font-size: clamp(28px, 8.4vw, 40px); }
+  .chessx__boards { grid-template-columns: 1fr; }
+  .joinbar input { width: 100px; }
+}
