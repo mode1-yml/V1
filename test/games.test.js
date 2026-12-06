@@ -13,7 +13,7 @@ function makeApi(players, opts) {
     name: (id) => id, host: () => players[0].id, online: () => true,
     timer(ms, fn) { const t = { at: clock + ms, fn, dead: false }; timers.push(t); return t; },
     clearTimer(t) { if (t) t.dead = true; },
-    relay() {}, addScore() {}, log() {},
+    relay() {}, send() {}, later(fn) { fn(); }, addScore() {}, log() {},
     finish(r) { api.result = r; },
     flush() {
       const live = timers.filter((t) => !t.dead).sort((a, b) => a.at - b.at);
@@ -44,8 +44,9 @@ function candidates(id, v, pid, st, players) {
     case 'telephone':
       return [{ type: 'submit', text: 'a phrase', strokes: [stroke()] }, { type: 'next' }, ...(Math.random() < 0.02 ? [{ type: 'force' }] : [])];
     case 'sketchrace':
-      if (v.choices) return [{ type: 'choose', word: R(v.choices) }];
-      if (v.isDrawer) return [{ type: 'stroke', stroke: stroke() }, { type: 'undo' }];
+      if (v.choices) return [{ type: 'choose', i: Math.floor(Math.random() * 3) }];
+      if (v.isDrawer) return [{ type: 'stroke', stroke: Math.random() < 0.1 ? { ...stroke(), f: 1 } : stroke() }, { type: 'undo' }, { type: 'clear' }];
+      if (st.phase === 'draw' && Math.random() < 0.1) return [{ type: 'rate', v: R([1, -1]) }];
       if (st.phase === 'draw') { GAMES.sketchrace.onChat(st, pid, Math.random() < 0.2 ? st.word : 'guess', candidates.api); }
       return [];
     case 'liarsdice': {

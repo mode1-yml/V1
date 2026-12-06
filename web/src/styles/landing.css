@@ -95,3 +95,25 @@
 .live__main b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .live__main small { color: var(--muted); font-size: 12px; }
 .live__state { font-size: 12px; color: var(--ember); }
+
+/* game icons in context */
+.games__thumb .gi { --gs: 56px; }
+.pv__emoji .gi { --gs: clamp(110px, 10vw, 170px); box-shadow: 0 30px 60px -20px hsl(var(--h) 90% 50% / .6), inset 0 0 0 1px hsl(var(--h) 80% 60% / .3); }
+.gd__art .gi { --gs: 120px; }
+.live__emoji { display: grid; place-items: center; }
+.live__emoji .gi { --gs: 38px; }
+@media (max-width: 760px) { .games__thumb .gi { --gs: 44px; } }
+
+html { font-variant-emoji: text; }
+
+/* ---------- flat surfaces: no glows ---------- */
+.hero { background: var(--ink) !important; }
+.hero__glow, .contact::before { display: none !important; }
+.pill__dot { box-shadow: none; }
+.pv { background: hsl(var(--h) 35% 15%) !important; }
+.pv__emoji { filter: none; }
+.pv__emoji .gi { box-shadow: none; }
+.gd__art { background: hsl(var(--h) 35% 15%); }
+.live__dot { animation: none; box-shadow: none; }
+.live__room { background: hsl(var(--h) 40% 50% / .07); }
+.live__room:hover { transform: none; background: hsl(var(--h) 40% 50% / .12); }

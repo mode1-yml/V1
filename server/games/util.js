@@ -23,7 +23,10 @@ export function cleanStrokes(strokes, maxStrokes = 400, maxPts = 4000) {
       const x = +pt?.[0], y = +pt?.[1];
       if (Number.isFinite(x) && Number.isFinite(y)) { pts.push([Math.round(Math.min(1, Math.max(0, x)) * 1000) / 1000, Math.round(Math.min(1, Math.max(0, y)) * 1000) / 1000]); total++; }
     }
-    if (pts.length) out.push({ c: /^#[0-9a-f]{6}$/i.test(s.c) ? s.c : '#111111', w: Math.min(40, Math.max(1, +s.w || 4)), p: pts });
+    if (!pts.length) continue;
+    const st = { c: /^#[0-9a-f]{6}$/i.test(s.c) ? s.c : '#111111', w: Math.min(40, Math.max(1, +s.w || 4)), p: pts };
+    if (s.f) { st.f = 1; st.p = pts.slice(0, 1); } // bucket fill at one point
+    out.push(st);
   }
   return out;
 }

@@ -135,7 +135,7 @@ export class Room {
     this.broadcast();
   }
 
-  system(text) { this.pushChat({ sys: true, text }); }
+  system(text, kind = '') { this.pushChat({ sys: true, text, kind }); }
   pushChat(msg) {
     this.chat.push({ ...msg, t: Date.now() });
     if (this.chat.length > CHAT_KEEP) this.chat.shift();
@@ -147,9 +147,14 @@ export class Room {
     if (!m || !text) return;
     // some games read chat (e.g. Sketch Race guesses)
     if (this.status === 'playing' && this.game?.mod.onChat) {
-      let swallow = false;
-      this.runGame(() => { swallow = this.game.mod.onChat(this.game.state, pid, text, this.api()) === true; });
-      if (swallow) return;
+      let res = false;
+      this.runGame(() => { res = this.game.mod.onChat(this.game.state, pid, text, this.api()); });
+      if (res === true) return; // swallowed (a correct guess, a spoiler…)
+      if (res && Array.isArray(res.to)) { // visible only to some players
+        this.pushChat({ from: pid, name: m.name, color: m.color, text, to: res.to, tag: res.tag || '' });
+        this.broadcast();
+        return;
+      }
     }
     this.pushChat({ from: pid, name: m.name, color: m.color, text });
     this.broadcast();
@@ -189,7 +194,7 @@ export class Room {
     for (const d of mod.options || []) opts[d.key] = this.opts[d.key] ?? d.default;
     this.game = { mod, players, opts, timers: new Set(), state: null, result: null };
     this.status = 'playing';
-    this.system(`▶ ${mod.name} started`);
+    this.system(`${mod.name} started`);
     this.runGame(() => { this.game.state = mod.setup(players, opts, this.api()); });
   }
 
@@ -210,7 +215,7 @@ export class Room {
     const mod = GAMES[this.gameId];
     const host = this.members.get(this.hostId);
     return {
-      code: this.code, gameId: this.gameId, game: mod.name, emoji: mod.emoji, hue: mod.hue,
+      code: this.code, gameId: this.gameId, game: mod.name, hue: mod.hue,
       host: host ? { name: host.name, color: host.color, pic: avatarUrl(host.id) } : null,
       players: this.connected.length, max: mod.maxPlayers, status: this.status,
     };
@@ -262,12 +267,18 @@ export class Room {
           for (const s of m.sockets) s.emit('fx', { type, data });
         }
       },
+      /** Run fn later (e.g. after a network call) as a game step, if this game is still running. */
+      later(fn) { if (room.game === g) room.runGame(fn); },
+      /** Send an effect only to some players. */
+      send(ids, type, data) {
+        for (const id of ids) for (const s of room.members.get(id)?.sockets || []) s.emit('fx', { type, data });
+      },
       addScore(id, n) { room.scores[id] = (room.scores[id] || 0) + n; },
-      log(text) { room.system(text); },
+      log(text, kind) { room.system(text, kind); },
       finish(result) {
         g.result = result;
         room.status = 'over';
-        room.system(`🏁 ${result.text}`);
+        room.system(`Game over: ${result.text}`, "good");
       },
     };
   }
@@ -306,7 +317,7 @@ export class Room {
       status: this.status,
       members: this.order.map((id) => this.pub(this.members.get(id))),
       scores: this.scores,
-      chat: this.chat,
+      chat: this.chat.filter((c) => !c.to || c.to.includes(pid)),
       game: g ? { players: g.players, opts: g.opts, view, result: g.result } : null,
       now: Date.now(),
     };

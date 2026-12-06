@@ -1,4 +1,4 @@
-import { esc, attr, seats, btn } from './common.js';
+import { esc, attr, seats, btn, icon } from './common.js';
 
 const LABEL = { skip: '⊘', rev: '⇄', '+2': '+2', wild: '★', '+4': '+4' };
 const CNAME = { r: 'red', y: 'yellow', g: 'green', b: 'blue', w: 'wild' };
@@ -14,10 +14,10 @@ export default {
     const playable = new Set(v.playableIds);
     const lastTxt = v.last ? (v.last.kind === 'draw' ? `${esc(c.member(v.last.pid)?.name)} drew a card` : `${esc(c.member(v.last.pid)?.name)} played`) : 'Game on!';
     return `<div class="uno">
-      ${seats(c, v.order, v.current, (id) => `<span class="count">🂠 ${v.counts[id]}</span>${v.unsafe === id ? ' <span class="tag tag--warn">1 card!</span>' : ''}`)}
+      ${seats(c, v.order, v.current, (id) => `<span class="count">${icon('card')} ${v.counts[id]}</span>${v.unsafe === id ? ' <span class="tag tag--warn">1 card!</span>' : ''}`)}
       <div class="uno__table">
         <div class="uno__dir mono">${v.dir === 1 ? '↻ clockwise' : '↺ counter-clockwise'}</div>
-        <button type="button" class="uno__deck" ${myTurn && v.drawn == null ? `data-act="${attr({ type: 'draw' })}"` : 'disabled'} aria-label="Draw a card"><span>🂠</span><small>${v.deck} left · draw</small></button>
+        <button type="button" class="uno__deck" ${myTurn && v.drawn == null ? `data-act="${attr({ type: 'draw' })}"` : 'disabled'} aria-label="Draw a card"><span>${icon('card')}</span><small>${v.deck} left · draw</small></button>
         <div class="uno__pile">${card(v.top, 'is-big')}<span class="uno__color mono" style="--cc:var(--u-${v.color})">Colour: ${CNAME[v.color]}</span></div>
         <p class="small muted uno__last">${lastTxt}</p>
       </div>

@@ -1,0 +1,10 @@
+/* hand-drawn icon set (shared/icons.js): flat tiles, no glow */
+.gi { --gi-bg: hsl(var(--h, 20) 30% 16%); --gs: 64px; display: inline-grid; place-items: center; width: var(--gs); height: var(--gs); flex: none; border-radius: 22%; background: var(--gi-bg); color: hsl(var(--h, 20) 75% 72%); overflow: hidden; }
+.gi svg { width: 68%; height: 68%; overflow: visible; }
+.gi .b { fill: var(--gi-bg); }
+.gi .f, .gi .f2 { fill: currentColor; }
+.gi .hot { stroke: #ff7a7a; }
+.gi .spark { stroke: #f2c14e; }
+.gi--img { background: #111; }
+.gi--img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ic { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -.18em; flex: none; }

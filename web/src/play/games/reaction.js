@@ -9,7 +9,7 @@ export default {
     lastPhase = v.phase;
     const mine = v.times[c.me];
     const fs = v.false[c.me];
-    let msg = { wait: fs ? 'False start! 😬 Wait for the next round' : 'Wait for green…', go: mine != null ? `${mine} ms!` : 'CLICK!', result: '', end: 'Done!' }[v.phase];
+    let msg = { wait: fs ? 'False start! Wait for the next round' : 'Wait for green…', go: mine != null ? `${mine} ms!` : 'CLICK!', result: '', end: 'Done!' }[v.phase];
     if (v.phase === 'result') msg = v.winner ? `${esc(c.member(v.winner)?.name)} wins the round!` : 'Nobody clicked!';
     const ranked = Object.entries(v.times).sort((a, b) => a[1] - b[1]);
     return `<div class="rx">

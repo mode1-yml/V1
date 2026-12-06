@@ -1,4 +1,4 @@
-import { esc, attr, seats } from './common.js';
+import { esc, attr, seats, icon } from './common.js';
 import { createPad } from '../draw.js';
 
 function roleCard(c, v) {
@@ -12,7 +12,7 @@ export default {
     const v = c.v;
     let html = `<div class="imp"><div class="imp__top">${roleCard(c, v)}<div class="imp__status">`;
     if (v.phase === 'clue') html += `<p class="mono label">Round ${Math.min(v.round, v.rounds)} of ${v.rounds}</p>${v.current === c.me ? `<p class="turn is-me">Your turn: ${v.sketch ? 'draw ONE stroke' : 'give a one-word clue'}!</p>` : `<p class="turn">${c.chip(v.current)} is ${v.sketch ? 'drawing' : 'thinking of a clue'}…</p>`}`;
-    if (v.phase === 'vote') html += `<p class="turn">🗳️ Who is the imposter? Discuss in chat, then vote.</p>`;
+    if (v.phase === 'vote') html += `<p class="turn">${icon('vote')} Who is the imposter? Discuss in chat, then vote.</p>`;
     if (v.phase === 'guess') html += v.accused === c.me ? '<p class="turn is-me">You were caught! Guess the secret word to steal the win.</p>' : `<p class="turn">${c.chip(v.accused)} was caught and is guessing the word…</p>`;
     if (v.phase === 'done') html += `<p class="turn">Imposter${v.imposters.length > 1 ? 's' : ''}: ${v.imposters.map((id) => c.chip(id)).join(' ')} · Word: <b>${esc(v.word)}</b>${v.guess ? ` · Their guess: “${esc(v.guess)}”` : ''}</p>`;
     html += '</div></div>';

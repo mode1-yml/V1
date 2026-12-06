@@ -1,4 +1,4 @@
-import { esc, attr, hostForce, waitingFor } from './common.js';
+import { esc, attr, hostForce, waitingFor, icon } from './common.js';
 import { createPad, drawingImg } from '../draw.js';
 
 const item = (c, it) => `<div class="chain__item">${c.chip(it.pid)}${it.kind === 'text' ? `<p class="bubble">${esc(it.text)}</p>` : drawingImg(it.strokes, 480)}</div>`;
@@ -8,7 +8,7 @@ export default {
     const v = c.v;
     if (v.phase === 'play') {
       const head = `<div class="tel__head"><p class="mono label">Step ${v.step + 1} of ${v.steps}</p>${hostForce(c)}</div>`;
-      if (!v.task) return `<div class="tel">${head}<p class="turn">✅ Done! Waiting for the others…</p>${waitingFor(c, v.waiting)}</div>`;
+      if (!v.task) return `<div class="tel">${head}<p class="turn">${icon('check')} Done! Waiting for the others…</p>${waitingFor(c, v.waiting)}</div>`;
       const t = v.task;
       if (t.kind === 'text' && !t.prev) return `<div class="tel">${head}<h2 class="h2">Write a phrase to start your chain</h2>
         <form class="inline-form" data-form='{"type":"submit"}'><input name="text" data-keep="tp" maxlength="80" placeholder="e.g. ${esc(t.suggest)}" required autofocus /><button class="btn">Send</button></form>

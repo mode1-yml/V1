@@ -2,7 +2,7 @@
 // Imported by the server (rules/limits) and by the website (cards, rules drawers).
 export const GAME_META = [
   {
-    id: 'chess', name: 'Chess Royale', emoji: '♛', tag: 'Strategy', min: 2, max: 8, minutes: '20–40', hue: 28,
+    id: 'chess', name: 'Chess Royale', tag: 'Strategy', min: 2, max: 8, minutes: '20–40', hue: 28,
     blurb: 'Free-for-all chess for 2, 4, 6 or 8 players on boards made for crowds.',
     description: 'Classic chess pieces on new boards built for big groups: a cross-shaped board for 4, a wide 20×14 arena for 6 and a grand 20×20 arena for 8. Every army fights every other army, and the last king standing wins.',
     howTo: [
@@ -15,7 +15,7 @@ export const GAME_META = [
     ],
   },
   {
-    id: 'imposter', name: 'Find the Imposter', emoji: '🕵️', tag: 'Deduction', min: 3, max: 12, minutes: '5–10', hue: 350,
+    id: 'imposter', name: 'Find the Imposter', tag: 'Deduction', min: 3, max: 12, minutes: '5–10', hue: 350,
     blurb: 'Everyone knows the secret word except the imposter, who has to bluff.',
     description: 'Everyone gets the same secret word except the imposter, who only sees the category. Give one-word clues that prove you know the word without making it too obvious, then vote out the faker.',
     howTo: [
@@ -28,7 +28,7 @@ export const GAME_META = [
     ],
   },
   {
-    id: 'imposter-sketch', name: 'Imposter Sketch', emoji: '🎨', tag: 'Drawing', min: 3, max: 10, minutes: '5–10', hue: 300,
+    id: 'imposter-sketch', name: 'Imposter Sketch', tag: 'Drawing', min: 3, max: 10, minutes: '5–10', hue: 300,
     blurb: 'Draw one line at a time on a shared canvas while the imposter fakes it.',
     description: 'A drawing version of Find the Imposter. Everyone adds one stroke at a time to a shared picture of the secret word. The imposter does not know the word and must draw convincingly anyway.',
     howTo: [
@@ -41,7 +41,7 @@ export const GAME_META = [
     ],
   },
   {
-    id: 'colorrush', name: 'Color Rush', emoji: '🃏', tag: 'Cards', min: 2, max: 10, minutes: '10–20', hue: 8,
+    id: 'colorrush', name: 'Color Rush', tag: 'Cards', min: 2, max: 10, minutes: '10–20', hue: 8,
     blurb: 'Match colours or numbers, play action cards and be the first to empty your hand.',
     description: 'A fast shedding card game. Match the top card by colour or number, use Skip, Reverse and +2 to mess with your friends, and do not forget to shout RUSH when you are down to one card.',
     howTo: [
@@ -54,7 +54,7 @@ export const GAME_META = [
     ],
   },
   {
-    id: 'telephone', name: 'Telephone Sketch', emoji: '☎️', tag: 'Drawing', min: 3, max: 12, minutes: '10–15', hue: 190,
+    id: 'telephone', name: 'Telephone Sketch', tag: 'Drawing', min: 3, max: 12, minutes: '10–15', hue: 190,
     blurb: 'Write, draw, guess, draw again, and watch every message fall apart.',
     description: 'Like the telephone game, but with drawings. Each player starts a chain with a phrase, and the chains pass around the room, switching between drawing and describing. At the end you watch every chain unfold.',
     howTo: [
@@ -67,20 +67,21 @@ export const GAME_META = [
     ],
   },
   {
-    id: 'sketchrace', name: 'Sketch Race', emoji: '✏️', tag: 'Drawing', min: 2, max: 12, minutes: '10–20', hue: 140,
-    blurb: 'One player draws and everyone else races to guess the word in chat.',
-    description: 'The classic draw-and-guess game. Take turns drawing a secret word while everyone else types guesses into the chat. Faster guesses score more, and the artist scores for every player who gets it.',
+    id: 'sketchrace', name: 'Sketch Race', tag: 'Drawing', min: 2, max: 12, minutes: '10–20', hue: 140,
+    blurb: 'Pick an easy, medium or hard word, draw it, and race everyone to guess first.',
+    description: 'The classic draw-and-guess game, with AI-picked words. Every round each player draws once. The artist chooses one of three words (easy, medium or hard: harder words are worth more) while everyone else races to type the answer. Pick a theme like Animals or Pop culture and Gemini writes fresh words every game.',
     howTo: [
-      'Each turn one player is the artist and picks one of three words to draw.',
-      'Everyone else types guesses <b>into the chat</b>. Correct guesses are hidden from others and score points.',
-      'The faster you guess, the more points you get. The artist earns points for each correct guesser.',
-      'Letters of the word are slowly revealed as hints during the 80-second turn.',
-      'No letters or numbers in drawings, that’s cheating!',
-      'After every player has drawn (1–3 rounds), the highest score wins.',
+      'Each turn one player is the artist and chooses one of <b>three words: Easy ×1, Medium ×1.25 or Hard ×1.5</b> points. Wait too long and one is picked for you.',
+      'The artist draws with a full palette, brush sizes, a <b>fill bucket</b> and an eraser. No letters or numbers in drawings!',
+      'Everyone else types guesses (in the guess box or chat). The blanks show how many letters each word has. Close guesses get a private “is close!” hint.',
+      'The <b>faster</b> you guess, the more points you get. The artist scores when players get it. Letters are revealed as hints as time runs out.',
+      'Once you guess right, your messages only go to the artist and other players who got it, so you can’t spoil it.',
+      'Give drawings a thumbs up or down. After every player has drawn in every round, the top three take the podium.',
+      'Host settings: word theme, rounds, draw time, number of hints and a Hidden mode with no letters shown.',
     ],
   },
   {
-    id: 'liarsdice', name: 'Liar’s Dice', emoji: '🎲', tag: 'Dice', min: 2, max: 8, minutes: '10–20', hue: 45,
+    id: 'liarsdice', name: 'Liar’s Dice', tag: 'Dice', min: 2, max: 8, minutes: '10–20', hue: 45,
     blurb: 'Hidden dice, rising bids and the courage to call LIAR.',
     description: 'Everyone rolls five dice in secret, then bids on how many of a face are on the whole table. Raise the bid or call the last bidder a liar. Lose a challenge and you lose a die, and the last player with dice wins.',
     howTo: [
@@ -93,7 +94,7 @@ export const GAME_META = [
     ],
   },
   {
-    id: 'bluff', name: 'Bluff', emoji: '🤥', tag: 'Cards', min: 3, max: 8, minutes: '10–20', hue: 265,
+    id: 'bluff', name: 'Bluff', tag: 'Cards', min: 3, max: 8, minutes: '10–20', hue: 265,
     blurb: 'Play cards face down, lie about them and call out other liars.',
     description: 'Get rid of all your cards by playing them face down and saying what they are. The required rank goes up every turn, so sooner or later you will have to lie. Call BLUFF on others, but if you are wrong, you take the pile.',
     howTo: [
@@ -105,7 +106,7 @@ export const GAME_META = [
     ],
   },
   {
-    id: 'boomdeck', name: 'Boom Deck', emoji: '💣', tag: 'Cards', min: 2, max: 8, minutes: '10–15', hue: 0,
+    id: 'boomdeck', name: 'Boom Deck', tag: 'Cards', min: 2, max: 8, minutes: '10–15', hue: 0,
     blurb: 'Draw cards and hope you don’t draw a bomb. Last survivor wins.',
     description: 'The deck hides one bomb fewer than there are players. Each turn you must draw, and drawing a bomb blows you up unless you have a defuse card. Use skips, attacks, peeks and steals to make someone else draw it.',
     howTo: [
@@ -118,7 +119,7 @@ export const GAME_META = [
     ],
   },
   {
-    id: 'twotruths', name: 'Two Truths & a Lie', emoji: '🤞', tag: 'Party', min: 3, max: 12, minutes: '10–15', hue: 210,
+    id: 'twotruths', name: 'Two Truths & a Lie', tag: 'Party', min: 3, max: 12, minutes: '10–15', hue: 210,
     blurb: 'Share three facts about yourself. Two are true. Can they spot the lie?',
     description: 'A party classic for getting to know your friends. Everyone writes two true facts and one believable lie about themselves, then the group tries to find the lie for each player.',
     howTo: [
@@ -130,7 +131,7 @@ export const GAME_META = [
     ],
   },
   {
-    id: 'oddquestion', name: 'Odd Question Out', emoji: '❓', tag: 'Deduction', min: 3, max: 12, minutes: '5–10', hue: 165,
+    id: 'oddquestion', name: 'Odd Question Out', tag: 'Deduction', min: 3, max: 12, minutes: '5–10', hue: 165,
     blurb: 'Everyone answers a question, but one player got a different question.',
     description: 'Everyone secretly gets the same question except one player, who gets a slightly different one. All answers are revealed together, and the group has to work out whose answer doesn’t fit.',
     howTo: [
@@ -142,7 +143,7 @@ export const GAME_META = [
     ],
   },
   {
-    id: 'mindmeld', name: 'Mind Meld', emoji: '🧠', tag: 'Party', min: 3, max: 16, minutes: '5–10', hue: 320,
+    id: 'mindmeld', name: 'Mind Meld', tag: 'Party', min: 3, max: 16, minutes: '5–10', hue: 320,
     blurb: 'Don’t try to be clever. Try to give the same answer as everyone else.',
     description: 'A prompt like “Name a pizza topping” appears. You score only if your answer matches what the most people wrote. Think like the crowd.',
     howTo: [
@@ -153,7 +154,7 @@ export const GAME_META = [
     ],
   },
   {
-    id: 'wordchain', name: 'Word Chain', emoji: '🔗', tag: 'Words', min: 2, max: 12, minutes: '5–10', hue: 95,
+    id: 'wordchain', name: 'Word Chain', tag: 'Words', min: 2, max: 12, minutes: '5–10', hue: 95,
     blurb: 'Each word must start with the last letter of the one before. Beat the clock.',
     description: 'A word game against the clock. Each word must begin with the last letter of the previous word, no word can be used twice, and the timer gets shorter every turn.',
     howTo: [
@@ -165,7 +166,7 @@ export const GAME_META = [
     ],
   },
   {
-    id: 'lineup', name: 'Line Up Four', emoji: '🔴', tag: 'Strategy', min: 2, max: 6, minutes: '5–10', hue: 55,
+    id: 'lineup', name: 'Line Up Four', tag: 'Strategy', min: 2, max: 6, minutes: '5–10', hue: 55,
     blurb: 'Drop discs into a grid and get four in a row, with up to six players.',
     description: 'Drop your discs into the grid and be the first to line up four in a row. With more players the grid gets wider and blocking gets chaotic.',
     howTo: [
@@ -176,7 +177,7 @@ export const GAME_META = [
     ],
   },
   {
-    id: 'dots', name: 'Dots & Boxes', emoji: '⬛', tag: 'Strategy', min: 2, max: 8, minutes: '5–15', hue: 230,
+    id: 'dots', name: 'Dots & Boxes', tag: 'Strategy', min: 2, max: 8, minutes: '5–15', hue: 230,
     blurb: 'Draw lines between dots and close boxes to score.',
     description: 'The pen-and-paper classic. Take turns drawing a line between two dots. Close the fourth side of a box to claim it and take another turn.',
     howTo: [
@@ -187,7 +188,7 @@ export const GAME_META = [
     ],
   },
   {
-    id: 'reaction', name: 'Reaction Duel', emoji: '⚡', tag: 'Reflex', min: 2, max: 16, minutes: '2–5', hue: 75,
+    id: 'reaction', name: 'Reaction Duel', tag: 'Reflex', min: 2, max: 16, minutes: '2–5', hue: 75,
     blurb: 'Wait for green, then click as fast as you can.',
     description: 'A pure reflex test. The screen turns green at a random moment, and the fastest click wins the round. Click too early and you are out for that round.',
     howTo: [
@@ -198,7 +199,7 @@ export const GAME_META = [
     ],
   },
   {
-    id: 'typerace', name: 'Type Race', emoji: '⌨️', tag: 'Reflex', min: 1, max: 16, minutes: '2–4', hue: 180,
+    id: 'typerace', name: 'Type Race', tag: 'Reflex', min: 1, max: 16, minutes: '2–4', hue: 180,
     blurb: 'Type the same passage as everyone else and race the progress bars.',
     description: 'Everyone types the same passage at the same time while live progress bars show who is ahead. Speed counts, but every typo has to be fixed before you can continue.',
     howTo: [
@@ -209,7 +210,7 @@ export const GAME_META = [
     ],
   },
   {
-    id: 'village', name: 'Village Night', emoji: '🐺', tag: 'Deduction', min: 5, max: 16, minutes: '15–30', hue: 250,
+    id: 'village', name: 'Village Night', tag: 'Deduction', min: 5, max: 16, minutes: '15–30', hue: 250,
     blurb: 'Hidden wolves hunt at night. The village votes by day. Who can you trust?',
     description: 'A social deduction game with secret roles. At night the wolves choose a victim while the Seer investigates and the Doctor protects. By day the whole village argues and votes to banish a suspect.',
     howTo: [

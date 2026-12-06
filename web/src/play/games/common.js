@@ -1,5 +1,6 @@
 import { esc, attr, countdown } from '../ui.js';
 export { esc, attr, countdown };
+export { icon } from '../../../../shared/icons.js';
 
 /** Row of players with the current one highlighted. */
 export function seats(c, order, current, extra = () => '') {

@@ -4,6 +4,7 @@ import { makeImposter, imposterOptions } from './imposter.js';
 import colorrush from './colorrush.js';
 import telephone from './telephone.js';
 import sketchrace from './sketchrace.js';
+import { THEMES, aiEnabled } from '../words.js';
 import liarsdice from './liarsdice.js';
 import bluff from './bluff.js';
 import boomdeck from './boomdeck.js';
@@ -25,7 +26,16 @@ const LOGIC = {
   'imposter-sketch': { mod: makeImposter(true), options: imposterOptions },
   colorrush: { mod: colorrush },
   telephone: { mod: telephone },
-  sketchrace: { mod: sketchrace, options: [num('rounds', 'Rounds', [1, 2, 3], 1)] },
+  sketchrace: {
+    mod: sketchrace,
+    options: [
+      { key: 'theme', label: aiEnabled() ? 'Word theme (AI words)' : 'Word theme', type: 'select', default: 'mixed', choices: THEMES.map(([value, label]) => ({ value, label })) },
+      num('rounds', 'Rounds', [1, 2, 3, 4, 5, 6], 3),
+      { key: 'drawTime', label: 'Draw time', type: 'select', default: 80, choices: [30, 45, 60, 80, 100, 120, 150, 180].map((v) => ({ value: v, label: `${v}s` })) },
+      num('hints', 'Letter hints', [0, 1, 2, 3, 4, 5], 2),
+      { key: 'wordMode', label: 'Word mode', type: 'select', default: 'normal', choices: [{ value: 'normal', label: 'Normal (show letters)' }, { value: 'hidden', label: 'Hidden (no letters, no hints)' }] },
+    ],
+  },
   liarsdice: { mod: liarsdice, options: [num('dice', 'Dice each', [3, 4, 5, 6], 5)] },
   bluff: { mod: bluff },
   boomdeck: { mod: boomdeck },

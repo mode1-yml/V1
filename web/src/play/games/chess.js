@@ -1,6 +1,7 @@
-import { esc, attr, btn } from './common.js';
+import { esc, attr, btn, icon } from './common.js';
 
-const GLYPH = { K: '♚', Q: '♛', R: '♜', B: '♝', N: '♞', P: '♟' };
+// \uFE0E asks for the plain text glyph, never the emoji version
+const GLYPH = { K: '♚\uFE0E', Q: '♛\uFE0E', R: '♜\uFE0E', B: '♝\uFE0E', N: '♞\uFE0E', P: '♟\uFE0E' };
 const ROT = { S: 0, N: 180, W: -90, E: 90 };
 let sel = null;
 
@@ -32,7 +33,7 @@ export default {
       <div class="chess__side">
         <p class="mono label">${esc(v.boardName)}</p>
         ${v.moves ? '<p class="turn is-me">Your move!</p>' : `<p class="turn">${c.chip(turnSeat.pid)} to move</p>`}
-        ${mine?.danger ? '<p class="warn">⚠️ Your king is under attack!</p>' : ''}
+        ${mine?.danger ? `<p class="warn">${icon('warn')} Your king is under attack!</p>` : ''}
         <ul class="chess__seats">${v.seats.map((s, i) => `<li class="${i === v.turn ? 'is-turn' : ''} ${s.alive ? '' : 'is-out'}"><i class="dot" style="--c:${s.color}"></i>${c.chip(s.pid)}${s.alive ? (s.danger ? ' <span class="tag tag--warn">check</span>' : '') : ' <span class="tag">out</span>'}</li>`).join('')}</ul>
         <ol class="log">${v.log.map((l) => `<li>${esc(l)}</li>`).join('')}</ol>
         ${mine?.alive ? btn('Resign', { type: 'resign' }, 'btn-ghost small', 'data-confirm="Resign this game?"') : ''}

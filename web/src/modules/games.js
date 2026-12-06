@@ -2,6 +2,7 @@
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { GAME_META } from '../../../shared/games-meta.js';
+import { gameIcon } from '../../../shared/icons.js';
 import { env, lerp, clamp } from './env.js';
 import { stopScroll, startScroll } from './smooth.js';
 
@@ -18,14 +19,14 @@ export function buildGames() {
         <span class="games__name"><span class="work__title">${esc(g.name)}</span><span class="games__blurb">${esc(g.blurb)}</span></span>
         <span class="work__tags">${esc(g.tag)}</span>
         <span class="work__year mono">${players(g)} players</span>
-        <span class="work__thumb games__thumb" aria-hidden="true">${g.emoji}</span>
+        <span class="work__thumb games__thumb" aria-hidden="true" style="--h:${g.hue}">${gameIcon(g.id)}</span>
       </a>
     </li>`).join('');
   document.querySelector('.work__preview-inner').innerHTML = GAME_META.map((g) => `
-    <div class="pv" style="--h:${g.hue}"><span class="pv__emoji">${g.emoji}</span><span class="pv__meta mono">${esc(g.tag)} · ${esc(g.minutes)} min</span><p>${esc(g.blurb)}</p></div>`).join('');
+    <div class="pv" style="--h:${g.hue}"><span class="pv__emoji">${gameIcon(g.id)}</span><span class="pv__meta mono">${esc(g.tag)} · ${esc(g.minutes)} min</span><p>${esc(g.blurb)}</p></div>`).join('');
   const tags = ['All', ...new Set(GAME_META.map((g) => g.tag))];
   document.querySelector('.games__filters').innerHTML = tags.map((t, i) => `<button type="button" class="chipbtn ${i ? '' : 'is-on'}" data-filter="${esc(t)}">${esc(t)}${i ? ` <i>${GAME_META.filter((g) => g.tag === t).length}</i>` : ` <i>${GAME_META.length}</i>`}</button>`).join('');
-  document.querySelector('.marquee__track').innerHTML = GAME_META.map((g, i) => `<span${i % 3 === 1 ? ' class="serif"' : ''}>${esc(g.name)}</span><i>${g.emoji}</i>`).join('');
+  document.querySelector('.marquee__track').innerHTML = GAME_META.map((g, i) => `<span${i % 3 === 1 ? ' class="serif"' : ''}>${esc(g.name)}</span><i aria-hidden="true">✦</i>`).join('');
 }
 
 export function initGames() {
@@ -54,7 +55,7 @@ export function initGames() {
     dlg.querySelector('.gd__count').textContent = `Game ${String(cur + 1).padStart(2, '0')} / ${GAME_META.length}`;
     dlg.querySelector('.gd__play').href = `/play?game=${g.id}`;
     dlg.querySelector('.lesson__body').innerHTML = `
-      <div class="gd__art" style="--h:${g.hue}" aria-hidden="true">${g.emoji}</div>
+      <div class="gd__art" style="--h:${g.hue}" aria-hidden="true">${gameIcon(g.id)}</div>
       <h2 class="lesson__title" id="gdTitle">${esc(g.name)}</h2>
       <p class="tags mono"><span>${esc(g.tag)}</span><span>${players(g)} players</span><span>${esc(g.minutes)} min</span></p>
       <p class="lesson__intro">${esc(g.description)}</p>

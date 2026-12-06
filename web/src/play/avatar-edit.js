@@ -1,4 +1,6 @@
 // Crop-to-circle picture picker: drag to move, slider to zoom. Produces a small JPEG data URL.
+import { icon } from '../../../shared/icons.js';
+const CAMERA = icon('camera');
 const OUT = 160;
 
 export function mountAvatarEditor(root, { initial, onChange }) {
@@ -6,7 +8,7 @@ export function mountAvatarEditor(root, { initial, onChange }) {
     <div class="ava-edit">
       <div class="ava-edit__stage" tabindex="0" aria-label="Drag to position your picture">
         <canvas width="${OUT * 2}" height="${OUT * 2}"></canvas>
-        <div class="ava-edit__empty">${initial ? '' : '<span>📷</span><b>Add a picture</b><small>JPG, PNG or WebP</small>'}</div>
+        <div class="ava-edit__empty">${initial ? '' : '<span>${CAMERA}</span><b>Add a picture</b><small>JPG, PNG or WebP</small>'}</div>
       </div>
       <div class="ava-edit__ctrl">
         <label class="btn btn--sm ava-edit__pick">Upload picture<input type="file" accept="image/png,image/jpeg,image/webp,image/*" hidden /></label>
@@ -89,7 +91,7 @@ export function mountAvatarEditor(root, { initial, onChange }) {
   });
   remove.addEventListener('click', () => {
     img = null; draw(); zoomBox.hidden = true; remove.hidden = true; file.value = '';
-    empty.innerHTML = '<span>📷</span><b>Add a picture</b><small>JPG, PNG or WebP</small>';
+    empty.innerHTML = `<span>${CAMERA}</span><b>Add a picture</b><small>JPG, PNG or WebP</small>`;
     onChange(null);
   });
   return { load };

@@ -1,4 +1,4 @@
-import { esc, attr, seats, btn } from './common.js';
+import { esc, attr, seats, btn, icon } from './common.js';
 
 const die = (n, cls = '') => `<span class="die die--${n} ${cls}" aria-label="${n}">${'<i></i>'.repeat(n)}</span>`;
 export default {
@@ -7,7 +7,7 @@ export default {
     const myTurn = v.current === c.me && v.phase === 'bid';
     const b = v.bid;
     const minQty = b ? b.qty : 1;
-    let html = `<div class="dice">${seats(c, v.order, v.phase === 'bid' ? v.current : null, (id) => v.count[id] ? `<span class="count">${'🎲'.repeat(Math.min(v.count[id], 6))}</span>` : '<span class="tag">out</span>')}`;
+    let html = `<div class="dice">${seats(c, v.order, v.phase === 'bid' ? v.current : null, (id) => v.count[id] ? `<span class="count">${icon('die').repeat(Math.min(v.count[id], 6))}</span>` : '<span class="tag">out</span>')}`;
     html += `<div class="dice__bid"><p class="mono label">Current bid · ${v.total} dice on the table · 1s are wild</p>${b ? `<p class="dice__bigbid">${b.qty} × ${die(b.face)}</p><p class="small">by ${c.chip(v.bidder)}</p>` : '<p class="dice__bigbid muted">No bid yet</p>'}
       ${v.history.length ? `<p class="small muted">${v.history.map(esc).join(' → ')}</p>` : ''}</div>`;
     if (v.phase === 'reveal' && v.reveal) {

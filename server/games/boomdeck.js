@@ -61,13 +61,13 @@ export default {
         if (d >= 0) {
           hand.splice(d, 1);
           st.held = c; st.phase = 'defuse';
-          say(`💥 ${api.name(pid)} drew a BOMB… and used a Defuse!`);
+          say(`${api.name(pid)} drew a BOMB… and used a Defuse!`);
           return;
         }
         st.alive[pid] = false;
         st.hands[pid] = [];
-        say(`💥 ${api.name(pid)} drew a BOMB and exploded!`);
-        api.log(`💥 ${api.name(pid)} exploded!`);
+        say(`${api.name(pid)} drew a BOMB and exploded!`);
+        api.log(`${api.name(pid)} exploded!`);
         if (checkWin(st, api)) return;
         st.owed = 1;
         endTurn(st, false);

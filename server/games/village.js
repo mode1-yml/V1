@@ -10,7 +10,7 @@ function checkWin(st, api) {
   const wolvesWin = w > 0;
   const winners = st.order.filter((id) => (st.roles[id] === 'wolf') === wolvesWin);
   winners.forEach((id) => api.addScore(id, 2));
-  api.finish({ winners, text: wolvesWin ? 'The wolves have taken over the village! 🐺' : 'Every wolf is gone. The village is safe! 🏡' });
+  api.finish({ winners, text: wolvesWin ? 'The wolves have taken over the village!' : 'Every wolf is gone. The village is safe!' });
   return true;
 }
 function nightReady(st) {
@@ -32,7 +32,7 @@ function resolveNight(st, api) {
   }
   if (victim && !saved) st.alive[victim] = false;
   st.lastNight = { victim, saved: !!saved };
-  api.log(victim && !saved ? `☀️ Morning: ${api.name(victim)} was taken by the wolves. They were a ${st.roles[victim]}.` : '☀️ Morning: nobody died last night.');
+  api.log(victim && !saved ? `Morning: ${api.name(victim)} was taken by the wolves. They were a ${st.roles[victim]}.` : 'Morning: nobody died last night.');
   if (checkWin(st, api)) return;
   st.phase = 'day'; st.votes = {};
 }
@@ -44,7 +44,7 @@ function resolveDay(st, api) {
   const out = top.length === 1 && top[0] !== 'skip' ? top[0] : null;
   if (out) st.alive[out] = false;
   st.lastDay = { out, votes: { ...st.votes } };
-  api.log(out ? `🔥 The village banished ${api.name(out)}, who was a ${st.roles[out]}.` : '🤝 The village could not agree. Nobody was banished.');
+  api.log(out ? `The village banished ${api.name(out)}, who was a ${st.roles[out]}.` : 'The village could not agree. Nobody was banished.');
   if (checkWin(st, api)) return;
   st.phase = 'night'; st.round++; st.night = { kill: {}, see: null, save: null };
 }

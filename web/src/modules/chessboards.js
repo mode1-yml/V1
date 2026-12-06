@@ -3,7 +3,8 @@ import gsap from 'gsap';
 import { layout, SEAT_COLORS } from '../../../server/games/chess.js';
 import { env } from './env.js';
 
-const GLYPH = { K: '♚', Q: '♛', R: '♜', B: '♝', N: '♞', P: '♟' };
+// \uFE0E asks for the plain text glyph, never the emoji version
+const GLYPH = { K: '♚\uFE0E', Q: '♛\uFE0E', R: '♜\uFE0E', B: '♝\uFE0E', N: '♞\uFE0E', P: '♟\uFE0E' };
 const BACK = ['R', 'N', 'B', 'Q', 'K', 'B', 'N', 'R'];
 
 function svgFor(n) {

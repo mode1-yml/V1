@@ -2,11 +2,13 @@ import '@fontsource-variable/archivo/wdth.css';
 import '@fontsource/instrument-serif/400-italic.css';
 import '@fontsource-variable/jetbrains-mono';
 import '../styles/play.css';
+import '../styles/icons.css';
 import { io } from 'socket.io-client';
 import { GAME_META, metaById } from '../../../shared/games-meta.js';
 import { COLORS, esc, attr, toast, chip, avatar } from './ui.js';
 import { mountAvatarEditor } from './avatar-edit.js';
 import { PRESETS, PRESET_GROUPS, presetUrl } from './presets.js';
+import { gameIcon, icon } from '../../../shared/icons.js';
 import { RENDERERS } from './games/index.js';
 import { voice, initVoice, syncVoice, joinVoice, leaveVoice, toggleMute, toggleDeafen, forceMute, repaintSpeaking } from './voice.js';
 
@@ -122,7 +124,7 @@ function renderVoiceDock() {
     dock.innerHTML = `<button type="button" class="vbtn vbtn--join" data-voice="join" ${voice.joining ? 'disabled' : ''}>${ICON.mic}<span>${voice.joining ? 'Connecting…' : 'Join voice'}</span>${n ? `<i class="vcount">${n}</i>` : ''}</button>`;
     return;
   }
-  dock.innerHTML = `<span class="vlive" title="${n} in voice"><i></i>${n}</span>
+  dock.innerHTML = `<span class="vlive" title="${n} ${n === 1 ? 'person' : 'people'} in voice">${icon('people')}${n}</span>
     <button type="button" class="vbtn ${voice.muted ? 'is-off' : ''}" data-voice="mute" aria-pressed="${voice.muted}" title="${voice.forced ? 'Muted by the host' : voice.muted ? 'Unmute (M)' : 'Mute (M)'}">${voice.muted ? ICON.micOff : ICON.mic}<span>${voice.forced ? 'Host muted' : voice.muted ? 'Unmute' : 'Mute'}</span></button>
     <button type="button" class="vbtn ${voice.deaf ? 'is-off' : ''}" data-voice="deafen" aria-pressed="${voice.deaf}" title="${voice.deaf ? 'Undeafen (D)' : 'Deafen: stop hearing others (D)'}">${voice.deaf ? ICON.headOff : ICON.head}<span>${voice.deaf ? 'Undeafen' : 'Deafen'}</span></button>
     <button type="button" class="vbtn vbtn--leave" data-voice="leave" title="Leave voice">${ICON.hang}<span class="sr-only">Leave voice</span></button>`;
@@ -162,10 +164,12 @@ function renderProfile() {
   </section>`;
   const form = document.getElementById('profileForm');
   const preview = () => {
+    const box = document.getElementById('pPreview');
+    if (!box || !form.isConnected) return; // screen already closed
     const f = new FormData(form);
-    document.getElementById('pPreview').innerHTML = `<span class="mono">Preview</span> ${chip({ name: f.get('name') || 'Your name', color: f.get('color'), pic })}`;
+    box.innerHTML = `<span class="mono">Preview</span> ${chip({ name: f.get('name') || 'Your name', color: f.get('color'), pic })}`;
   };
-  const editor = mountAvatarEditor(document.getElementById('avaEdit'), { initial: pic, onChange: (url) => { pic = url; preview(); } });
+  const editor = mountAvatarEditor(document.getElementById('avaEdit'), { initial: pic, onChange: (url) => { if (!form.isConnected) return; pic = url; preview(); } });
   const choosePreset = (id) => {
     editor.load(presetUrl(id));
     form.querySelectorAll('.preset').forEach((b) => b.classList.toggle('is-on', b.dataset.preset === id));
@@ -194,7 +198,7 @@ function renderProfile() {
 function gameCard(g, { selectable = false, selected = false } = {}) {
   return `<article class="gcard ${selected ? 'is-selected' : ''}" style="--h:${g.hue}">
     <button type="button" class="gcard__hit" ${selectable ? `data-pick="${g.id}"` : `data-create="${g.id}"`} aria-label="${selectable ? 'Select' : 'Create a room for'} ${esc(g.name)}"></button>
-    <div class="gcard__art" aria-hidden="true">${g.emoji}</div>
+    <div class="gcard__art" aria-hidden="true">${gameIcon(g.id)}</div>
     <div class="gcard__body">
       <p class="mono gcard__meta">${esc(g.tag)} · ${g.min === g.max ? g.min : `${g.min}–${g.max}`} players · ${esc(g.minutes)} min</p>
       <h3>${esc(g.name)}</h3>
@@ -239,7 +243,7 @@ async function refreshRooms() {
   try { list = await (await fetch('/api/rooms')).json(); } catch { return; }
   if (!document.body.contains(box)) return;
   box.innerHTML = list.length ? list.map((r) => `<button type="button" class="oroom" style="--h:${r.hue}" data-join="${esc(r.code)}">
-      <span class="oroom__emoji" aria-hidden="true">${r.emoji}</span>
+      <span class="oroom__emoji" aria-hidden="true">${gameIcon(r.gameId)}</span>
       <span class="oroom__main"><b>${esc(r.game)}</b><small>${r.host ? `${avatar(r.host, 20)} ${esc(r.host.name)}’s room` : ''}</small></span>
       <span class="oroom__meta mono">${r.players}/${r.max} · ${r.status === 'lobby' ? 'in lobby' : 'playing'}</span>
       <span class="oroom__code mono">${esc(r.code)}</span>
@@ -260,7 +264,7 @@ function optionsForm(g, opts, editable) {
 
 function rulesHTML(g) {
   return `<p class="mono label">${esc(g.tag)} · ${g.min}–${g.max} players · ${esc(g.minutes)} min</p>
-    <h2 class="rules__title"><span aria-hidden="true">${g.emoji}</span> ${esc(g.name)}</h2>
+    <h2 class="rules__title">${esc(g.name)}</h2>
     <p class="rules__intro">${esc(g.description)}</p>
     <p class="mono rules__h">How to play</p>
     <ol class="rules__steps">${g.howTo.map((s) => `<li>${s}</li>`).join('')}</ol>`;
@@ -293,7 +297,7 @@ function renderRoom() {
   // chat
   const log = document.getElementById('chatLog');
   const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
-  log.innerHTML = snap.chat.map((c) => (c.sys ? `<li class="sys">${esc(c.text)}</li>` : `<li><span class="chat__who" style="--pc:${esc(c.color)}">${avatar(member(c.from) || { name: c.name, color: c.color }, 20)} ${esc(c.name)}</span> ${esc(c.text)}</li>`)).join('');
+  log.innerHTML = snap.chat.map((c) => (c.sys ? `<li class="sys ${c.kind ? `sys--${esc(c.kind)}` : ''}">${esc(c.text)}</li>` : `<li class="${c.to ? 'is-secret' : ''}">${c.to ? `<i class="chat__tag">${esc(c.tag || 'private')}</i>` : ''}<span class="chat__who" style="--pc:${esc(c.color)}">${avatar(member(c.from) || { name: c.name, color: c.color }, 20)} ${esc(c.name)}</span> ${esc(c.text)}</li>`)).join('');
   if (atBottom) log.scrollTop = log.scrollHeight;
 
   const stage = document.getElementById('stage');
@@ -305,13 +309,13 @@ function renderRoom() {
     const okCount = online >= g.min && online <= g.max;
     stage.innerHTML = `<div class="lobby">
       <div class="lobby__game" style="--h:${g.hue}">
-        <div class="lobby__art" aria-hidden="true">${g.emoji}</div>
+        <div class="lobby__art" aria-hidden="true">${gameIcon(g.id)}</div>
         <div>${rulesHTML(g)}</div>
       </div>
       <div class="lobby__ctrl">
         <div class="lobby__invite"><p class="mono">Invite friends · code</p><b class="code">${snap.code}</b>
           <div class="invite-link"><input readonly value="${esc(location.origin)}/play/${snap.code}" aria-label="Invite link" data-select /><button class="btn btn--sm" data-copy-link>Copy link</button>${navigator.share ? '<button class="btn-ghost small" data-share>Share…</button>' : ''}</div>
-          <label class="opt public-toggle"><span class="mono">${snap.public ? '🌐 Public: listed in “Open rooms”' : '🔒 Private: invite link / code only'}</span><input type="checkbox" data-public ${snap.public ? 'checked' : ''} ${isHost ? '' : 'disabled'} /></label>
+          <label class="opt public-toggle"><span class="mono">${snap.public ? `${icon('globe')} Public: listed in “Open rooms”` : `${icon('lock')} Private: invite link / code only`}</span><input type="checkbox" data-public ${snap.public ? 'checked' : ''} ${isHost ? '' : 'disabled'} /></label>
         </div>
         <div><p class="mono label">Settings</p>${optionsForm(g, snap.opts, isHost)}</div>
         ${isHost ? `<button class="btn btn--big" data-start ${okCount ? '' : 'disabled'}>Start ${esc(g.name)} →</button>
@@ -331,7 +335,7 @@ function renderRoom() {
   const R = RENDERERS[snap.gameId];
   let host = stage.querySelector('.game');
   if (!host || host.dataset.game !== snap.gameId) {
-    stage.innerHTML = `<div class="game" data-game="${snap.gameId}"><div class="game__bar"><span class="game__title">${g.emoji} ${esc(g.name)}</span><span class="game__actions"><button class="btn-ghost small" data-rules="${g.id}">How to play</button>${isHost ? '<button class="btn-ghost small" data-end>End game</button>' : ''}</span></div><div class="game__body"></div><div class="game__over" hidden></div></div>`;
+    stage.innerHTML = `<div class="game" data-game="${snap.gameId}"><div class="game__bar"><span class="game__title">${gameIcon(g.id, 'gi--sm')} ${esc(g.name)}</span><span class="game__actions"><button class="btn-ghost small" data-rules="${g.id}">How to play</button>${isHost ? '<button class="btn-ghost small" data-end>End game</button>' : ''}</span></div><div class="game__body"></div><div class="game__over" hidden></div></div>`;
     host = stage.querySelector('.game');
   }
   const body = host.querySelector('.game__body');
