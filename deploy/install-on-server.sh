@@ -53,6 +53,12 @@ if [ "$NODE_MAJOR" -lt 20 ]; then
   curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
   apt-get install -y nodejs
 fi
+# Ubuntu's own nodejs package comes without npm
+if ! command -v npm >/dev/null; then
+  say "Installing npm…"
+  apt-get install -y npm
+fi
+command -v npm >/dev/null || fail "npm is missing and couldn't be installed. Run: apt-get install -y npm"
 say "Node $(node -v), npm $(npm -v)"
 
 # 2) build -----------------------------------------------------------------
