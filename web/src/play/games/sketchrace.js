@@ -64,6 +64,7 @@ export default {
     const ranked = Object.entries(v.points).filter(([id]) => v.players.includes(id)).sort((a, b) => b[1] - a[1]);
     const canGuess = v.phase === 'draw' && !v.isDrawer && !v.word && v.players.includes(c.me);
     const canRate = (v.phase === 'draw' || v.phase === 'reveal') && !v.isDrawer && v.players.includes(c.me);
+    const rateBox = canRate ? `<div class="sr__rate"><button type="button" class="sr__thumb ${v.myRate > 0 ? 'is-on' : ''}" data-act="${attr({ type: 'rate', v: 1 })}" aria-label="Like this drawing">${icon('up')} <b>${v.likes}</b></button><button type="button" class="sr__thumb ${v.myRate < 0 ? 'is-on' : ''}" data-act="${attr({ type: 'rate', v: -1 })}" aria-label="Dislike this drawing">${icon('down')} <b>${v.dislikes}</b></button></div>` : (v.likes || v.dislikes) ? `<div class="sr__rate"><span class="sr__thumb">${icon('up')} <b>${v.likes}</b></span><span class="sr__thumb">${icon('down')} <b>${v.dislikes}</b></span></div>` : '';
     return `<div class="sr">
       <div class="sr__top">
         <div class="sr__clock">${v.phase === 'draw' ? countdown(v.deadline, '') : '<span class="countdown"><b>–</b></span>'}<small class="mono">Round ${v.round}/${v.rounds}</small></div>
@@ -72,11 +73,11 @@ export default {
       </div>
       <div class="sr__main">
         <ol class="sr__rank">${ranked.map(([id, p], i) => `<li class="${v.guessed.includes(id) ? 'is-got' : ''} ${id === v.drawer ? 'is-drawer' : ''} ${id === c.me ? 'is-me' : ''}"><span class="mono sr__pos">#${i + 1}</span>${c.avatar(id, 30)}<span class="sr__who"><b>${esc(c.member(id)?.name)}</b><small>${p} pts</small></span>${id === v.drawer ? `<i class="sr__tag">${icon('pencil')}</i>` : v.guessed.includes(id) ? `<i class="sr__tag is-got">${icon('check')}</i>` : ''}</li>`).join('')}</ol>
-        <div class="sr__stage"><div data-slot="${turnKey(v)}"></div>${overlay(v, c)}<div class="sr__floats" aria-hidden="true"></div></div>
+        <div class="sr__stage"><div data-slot="${turnKey(v)}"></div>${overlay(v, c)}<div class="sr__floats" aria-hidden="true"></div>${rateBox ? `<div class="sr__rate-over">${rateBox}</div>` : ''}</div>
       </div>
       <div class="sr__bottom">
         ${canGuess ? `<form class="inline-form sr__guess" id="srGuess"><input name="g" data-keep="srg" maxlength="40" placeholder="Type your guess here…" autocomplete="off" autofocus aria-label="Your guess" /><button class="btn">Guess</button></form>` : v.phase === 'draw' && v.isDrawer ? '<p class="small muted">Draw the word! Players who guessed can chat with you privately. Shortcuts: B brush, F fill, E eraser, Ctrl+Z undo.</p>' : v.phase === 'draw' && v.word ? '<p class="small muted">Nice! Your chat messages now go only to the artist and others who guessed.</p>' : ''}
-        ${canRate ? `<div class="sr__rate"><button type="button" class="sr__thumb ${v.myRate > 0 ? 'is-on' : ''}" data-act="${attr({ type: 'rate', v: 1 })}" aria-label="Like this drawing">${icon('up')} <b>${v.likes}</b></button><button type="button" class="sr__thumb ${v.myRate < 0 ? 'is-on' : ''}" data-act="${attr({ type: 'rate', v: -1 })}" aria-label="Dislike this drawing">${icon('down')} <b>${v.dislikes}</b></button></div>` : (v.likes || v.dislikes) ? `<div class="sr__rate"><span class="sr__thumb">${icon('up')} <b>${v.likes}</b></span><span class="sr__thumb">${icon('down')} <b>${v.dislikes}</b></span></div>` : ''}
+        ${rateBox}
       </div>
     </div>`;
   },

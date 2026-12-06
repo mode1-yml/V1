@@ -89,10 +89,39 @@ function ctx() {
 /* ---------------- screens ---------------- */
 function render() {
   renderTopbar();
-  if (!store.profile || editingProfile) return renderProfile();
-  if (screen === 'room' && snap) return renderRoom();
-  return renderHome();
+  if (!store.profile || editingProfile) renderProfile();
+  else if (screen === 'room' && snap) renderRoom();
+  else renderHome();
+  syncAppMode();
 }
+
+/* Sketch Race on phones / tablets: a full-screen layout (canvas on top, players + chat below,
+   guess box at the bottom) that shrinks with the on-screen keyboard instead of scrolling away. */
+const appMQ = matchMedia('(max-width: 1100px)');
+function syncAppMode() {
+  const v = snap?.game?.view;
+  const on = !!(appMQ.matches && screen === 'room' && snap && !editingProfile && snap.gameId === 'sketchrace' && snap.status === 'playing' && v && v.phase !== 'end');
+  const root = document.documentElement;
+  root.classList.toggle('sr-app', on);
+  root.classList.toggle('sr-drawer', on && v.isDrawer && v.phase === 'draw');
+  const input = document.querySelector('#chatForm input');
+  if (input) input.placeholder = on && v.phase === 'draw' && !v.isDrawer && !v.word ? 'Type your guess here…' : 'Say something…';
+  if (on) syncViewport();
+}
+function syncViewport() {
+  const vv = window.visualViewport, st = document.documentElement.style;
+  st.setProperty('--vvh', `${Math.round(vv ? vv.height : innerHeight)}px`);
+  st.setProperty('--vvt', `${Math.round(vv ? vv.offsetTop : 0)}px`);
+  st.setProperty('--tbh', `${document.querySelector('.topbar').offsetHeight}px`);
+}
+window.visualViewport?.addEventListener('resize', () => {
+  syncViewport();
+  // the keyboard just shrank the chat: keep the newest lines in view
+  const log = document.getElementById('chatLog');
+  if (log && document.documentElement.classList.contains('sr-app')) requestAnimationFrame(() => { log.scrollTop = log.scrollHeight; });
+});
+window.visualViewport?.addEventListener('scroll', syncViewport);
+appMQ.addEventListener('change', () => render());
 
 function renderTopbar() {
   const p = store.profile;

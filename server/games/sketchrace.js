@@ -21,6 +21,13 @@ function lev(a, b) {
   return dp[a.length][b.length];
 }
 
+/** One typo, a missing / extra letter (plurals) or, for longer words, two of those. */
+function isClose(g, w) {
+  if (!g || w.length < 3) return false;
+  const d = lev(g, w);
+  return d === 1 || (d === 2 && w.length >= 6);
+}
+
 const letterIdx = (word) => [...word].map((c, i) => (/[a-zà-ÿ]/i.test(c) ? i : -1)).filter((i) => i >= 0);
 
 function takeWord(st, level) {
@@ -185,7 +192,8 @@ export default {
       if (guessers.every((id) => st.guessed[id] != null)) endTurn(st, api, 'all');
       return true;
     }
-    if (w.length >= 4 && lev(g, w) === 1) api.send([pid], 'toast', { text: `“${text}” is close!` });
+    // near misses (customers / customer, costumer…): a private note under the guess, like a whisper
+    if (isClose(g, w)) return { note: `${text} is close!` };
     return false;
   },
 

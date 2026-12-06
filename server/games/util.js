@@ -26,6 +26,10 @@ export function cleanStrokes(strokes, maxStrokes = 400, maxPts = 4000) {
     if (!pts.length) continue;
     const st = { c: /^#[0-9a-f]{6}$/i.test(s.c) ? s.c : '#111111', w: Math.min(40, Math.max(1, +s.w || 4)), p: pts };
     if (s.f) { st.f = 1; st.p = pts.slice(0, 1); } // bucket fill at one point
+    else if (['l', 'r', 'e'].includes(s.t) && pts.length >= 2) { // line / rectangle / ellipse between two points
+      st.t = s.t; st.p = [pts[0], pts[pts.length - 1]];
+      if (s.k && s.t !== 'l') st.k = 1;
+    }
     out.push(st);
   }
   return out;

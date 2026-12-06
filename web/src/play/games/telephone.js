@@ -25,7 +25,7 @@ export default {
   },
   after(body, c) {
     const v = c.v;
-    if (v.phase === 'play' && v.task?.kind === 'draw') c.mount(body, `tpad-${v.step}`, () => createPad({ tools: true }));
+    if (v.phase === 'play' && v.task?.kind === 'draw') c.mount(body, `tpad-${v.step}`, () => createPad({ tools: true, full: true }));
     body.onclick = (e) => {
       const fill = e.target.closest('[data-fill]');
       if (fill) { const i = body.querySelector('input[name=text]'); i.value = fill.dataset.fill; i.focus(); }

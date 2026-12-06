@@ -155,6 +155,12 @@ export class Room {
         this.broadcast();
         return;
       }
+      if (res && res.note) { // shown to everyone, plus a private note for the sender ("… is close!")
+        this.pushChat({ from: pid, name: m.name, color: m.color, text });
+        this.pushChat({ sys: true, text: clean(res.note, 260), kind: 'warn', to: [pid] });
+        this.broadcast();
+        return;
+      }
     }
     this.pushChat({ from: pid, name: m.name, color: m.color, text });
     this.broadcast();
