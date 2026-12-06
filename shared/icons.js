@@ -22,9 +22,12 @@ const G = {
   village: `<path d="M33 5a9 9 0 1 0 9.5 12.5A7 7 0 1 1 33 5z" class="f"/><path d="M5 42V30l9-8 9 8v12" class="b"/><path d="M21 42V33l8-7 8 7v9" class="b"/><path d="M3 42h42"/><path d="M12 42v-6h4v6M27 36h4" opacity=".55"/>`,
 };
 
+// Games with a picture in web/public/games/<id>.webp (the drawn SVG is the fallback).
+const PICS = new Set(['chess', 'imposter', 'imposter-sketch', 'colorrush', 'sketchrace', 'liarsdice', 'bluff', 'boomdeck', 'twotruths', 'oddquestion', 'mindmeld', 'wordchain', 'lineup', 'dots', 'reaction', 'typerace', 'village']);
+
 /** A game's icon: an SVG drawing, or a picture for games that have one. */
 export function gameIcon(id, cls = '') {
-  if (id === 'imposter') return `<span class="gi gi--img ${cls}"><img src="/games/imposter.webp" alt="" draggable="false" /></span>`;
+  if (PICS.has(id)) return `<span class="gi gi--img ${cls}"><img src="/games/${id}.webp" alt="" draggable="false" loading="lazy" /></span>`;
   const body = G[id] || G.chess;
   return `<span class="gi ${cls}"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${body}</svg></span>`;
 }
