@@ -58,6 +58,20 @@ Keep the Gemini key on the server only, for example in your hosting provider's s
 - **Profile pictures**: upload and crop your own, or pick one of the ready-made pictures in `web/public/avatars/`.
 - **Icons** are hand-drawn SVGs in `shared/icons.js` (no emoji).
 
+## Put it on a VPS (Ubuntu / Debian)
+
+```bash
+sudo git clone -b claude/multiplayer-minigame-website-n1dgkj https://github.com/mode1-yml/V1.git /opt/minimayhem
+cd /opt/minimayhem
+sudo bash deploy/install-on-server.sh your-domain.com
+```
+
+The script installs Node.js and nginx if needed, builds the site, runs the game server as a service that restarts by itself, sets up nginx (WebSockets included) and gets a free HTTPS certificate. Voice chat needs HTTPS, so use a domain that points at the VPS. Without a domain (`sudo bash deploy/install-on-server.sh`) everything except voice works on `http://YOUR_IP`.
+
+- Update: `cd /opt/minimayhem && sudo git pull && sudo bash deploy/install-on-server.sh your-domain.com`
+- Settings and keys: `sudo nano /etc/minimayhem.env`, then `sudo systemctl restart minimayhem`
+- Logs: `sudo journalctl -u minimayhem -f`
+
 ## How it's built
 
 ```
