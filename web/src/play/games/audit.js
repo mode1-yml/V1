@@ -1,10 +1,11 @@
-// The Deviancy Audit: retro pixel screens. Typewriter dialogue with blips, pixel portraits,
+// The Deviancy Audit: retro pixel screens. Typewriter dialogue with blips, ASCII-art portraits,
 // boxed choices with a live tally, private whispers, restricted files, then the reveal,
 // a flowchart of the story and a dossier for each player.
 import '@fontsource/press-start-2p/400.css';
 import '@fontsource/vt323/400.css';
 import { esc, attr, countdown, btn } from './common.js';
 import { sfx } from '../../../../shared/sfx.js';
+import { portrait } from './audit-art.js';
 
 const UNITS = {
   kai: { name: 'KAI-7', color: '#4fd1c5', voice: 520 },
@@ -15,50 +16,6 @@ const UNITS = {
 };
 const ENDING_ORDER = ['dawn', 'uprising', 'fractured', 'containment', 'purge'];
 
-/* ---------- pixel portraits (12 x 12; # main colour, = dark, o light) ---------- */
-const MAPS = {
-  kai: [
-    '...######...', '..########..', '.##########.', '.#========#.', '.#=oo==oo=#.', '.#=oo==oo=#.',
-    '.#========#.', '.##########.', '..###==###..', '...######...', '..#=####=#..', '.##########.',
-  ],
-  vera: [
-    '.##########.', '############', '##========##', '#=oooooooo=#', '##========##', '.##########.',
-    '..########..', '..#=#==#=#..', '..########..', '...######...', '.###=##=###.', '############',
-  ],
-  pip: [
-    '.....o......', '.....#......', '...######...', '..########..', '.##o####o##.', '.##oo##oo##.',
-    '.##########.', '.###====###.', '..########..', '...#....#...', '..##....##..', '............',
-  ],
-  os: [
-    '############', '#==========#', '#=o========#', '#=oo=======#', '#=o==ooo===#', '#==========#',
-    '#==========#', '############', '....####....', '...######...', '............', '............',
-  ],
-};
-MAPS.ghost = MAPS.os;
-const TALK = {
-  kai: [8, '..##====##..'], vera: [7, '..#======#..'], pip: [7, '.##======##.'], os: [4, '#=o========#'], ghost: [4, '#=o========#'],
-};
-const shade = (hex, k) => '#' + hex.slice(1).match(/../g).map((h) => Math.round(parseInt(h, 16) * k).toString(16).padStart(2, '0')).join('');
-
-function portrait(who, talk = false) {
-  const u = UNITS[who] || UNITS.os;
-  const rows = [...(MAPS[who] || MAPS.os)];
-  if (talk && TALK[who]) rows[TALK[who][0]] = TALK[who][1];
-  const col = { '#': u.color, '=': shade(u.color, 0.45), o: '#f4f4f4' };
-  let rects = '';
-  rows.forEach((r, y) => {
-    let x = 0;
-    while (x < 12) {
-      const ch = r[x];
-      if (ch === '.' || !col[ch]) { x++; continue; }
-      let w = 1;
-      while (r[x + w] === ch) w++;
-      rects += `<rect x="${x}" y="${y}" width="${w}" height="1" fill="${col[ch]}"/>`;
-      x += w;
-    }
-  });
-  return `<svg class="au-pic" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true">${rects}</svg>`;
-}
 const LOCK = '<svg class="au-lock" viewBox="0 0 7 8" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M2 0h3v1H2zM1 1h1v3H1zM5 1h1v3H5zM0 4h7v4H0z"/><path fill="#000" d="M3 5h1v2H3z"/></svg>';
 const ARROW = '<svg class="au-arrow" viewBox="0 0 5 7" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M0 0h1v7H0zM1 1h1v5H1zM2 2h1v3H2zM3 3h1v1H3z"/></svg>';
 
