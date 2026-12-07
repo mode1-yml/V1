@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" class="no-js is-loading">
+<html lang="en" class="no-js">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -12,11 +12,6 @@
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
 
-  <div class="loader" id="loader" aria-hidden="true">
-    <div class="loader__top mono"><span>Mini Mayhem</span><span>Loading the games</span></div>
-    <div class="loader__mark"><span class="loader__word"><span>Mini</span></span><span class="loader__word loader__word--serif"><span>mayhem</span></span></div>
-    <div class="loader__bottom"><div class="loader__bar"><span></span></div><div class="loader__count"><span class="loader__num">0</span><span class="loader__pct">%</span></div></div>
-  </div>
 
   <div class="cursor is-hidden" aria-hidden="true"><div class="cursor__dot"></div><div class="cursor__ring"><span class="cursor__label"></span></div></div>
   <div class="grain" aria-hidden="true"></div>
@@ -30,6 +25,7 @@
       <a href="#how" data-scroll-to class="roll"><span data-text="How it works">How it works</span></a>
     </nav>
     <div class="header__right">
+      <button class="header__snd" id="sndBtn" type="button" aria-label="Sounds on or off" data-nosfx></button>
       <a class="pill" href="/play" data-magnetic><span class="pill__dot"></span>Play now</a>
       <button class="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="menu"><span></span><span></span></button>
     </div>

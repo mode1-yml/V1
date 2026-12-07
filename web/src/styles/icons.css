@@ -8,3 +8,11 @@
 .gi--img { background: #111; }
 .gi--img img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .ic { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -.18em; flex: none; }
+
+/* click feedback: a quick press + a flat translucent ripple (shared/sfx.js) */
+.fx-host { position: relative; }
+.fx-ripple { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
+.fx-ripple i { position: absolute; border-radius: 50%; background: currentColor; opacity: .16; transform: scale(0); animation: fx-ripple .55s ease-out forwards; }
+@keyframes fx-ripple { to { transform: scale(1); opacity: 0; } }
+:is(.btn, .btn-ghost, .gcard, .oroom, .sr__choice, .sr__thumb, .pad__mode, .pad__color, .pad__size, .vbtn, .topbar__me, .topbar__snd, .pill, .chip):active:not(:disabled) { transform: scale(.96); transition: transform .08s; }
+@media (prefers-reduced-motion: reduce) { .fx-ripple { display: none; } }

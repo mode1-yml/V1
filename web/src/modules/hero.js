@@ -37,11 +37,7 @@ export function initHero() {
   const fades = section.querySelectorAll('.hero__fade');
 
   // initial states for the intro
-  if (!env.reduced) {
-    gsap.set(letters, { yPercent: 105 });
-    gsap.set(lines, { yPercent: 110 });
-    gsap.set(fades, { opacity: 0, y: 16 });
-  }
+  // no intro animation: the text is visible straight away
 
   const api = { ready: Promise.resolve(), intro: () => {} };
   let three = null;
@@ -165,12 +161,9 @@ export function initHero() {
     .to(section.querySelector('.hero__meta'), { y: -40, opacity: 0, ease: 'none' }, 0);
 
   api.intro = () => {
-    if (env.reduced) { if (three) three.state.intro = 1; return; }
-    const tl = gsap.timeline({ defaults: { ease: 'expo.out' } });
-    if (three) tl.to(three.state, { intro: 1, duration: 2.4, ease: 'expo.out' }, 0);
-    tl.to(letters, { yPercent: 0, duration: 1.5, stagger: 0.06 }, 0.1)
-      .to(lines, { yPercent: 0, duration: 1.3, stagger: 0.1 }, 0.35)
-      .to(fades, { opacity: 1, y: 0, duration: 1.2, stagger: 0.08 }, 0.6);
+    if (!three) return;
+    if (env.reduced) { three.state.intro = 1; return; }
+    gsap.to(three.state, { intro: 1, duration: 0.8, ease: 'power2.out' });
   };
 
   return api;

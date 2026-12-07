@@ -7,9 +7,9 @@ import './styles/icons.css';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SplitText } from 'gsap/SplitText';
-import { env, loadImage } from './modules/env.js';
-import { initSmooth, stopScroll, startScroll } from './modules/smooth.js';
-import { runLoader } from './modules/loader.js';
+import { env } from './modules/env.js';
+import { initSmooth } from './modules/smooth.js';
+import { sfx, initClickFx } from '../../shared/sfx.js';
 import { initHero } from './modules/hero.js';
 import { initReveals, fitText } from './modules/reveals.js';
 import { initKinetic } from './modules/kinetic.js';
@@ -24,7 +24,8 @@ const safe = (name, fn) => { try { return fn(); } catch (e) { console.warn(`[${n
 
 async function boot() {
   initSmooth();
-  stopScroll();
+  initClickFx();
+  initSoundBtn();
   buildGames();
   safe('chessboards', initChessBoards);
   safe('liverooms', initLiveRooms);
@@ -43,12 +44,21 @@ async function boot() {
   safe('cursor', initCursor);
   safe('magnetic', initMagnetic);
 
-  const tasks = [loadImage('/media/chrome-sm.webp'), document.fonts.ready.catch(() => {})];
-  await runLoader(tasks);
-  document.documentElement.classList.remove('is-loading');
-  startScroll();
   ScrollTrigger.refresh();
   hero.intro();
+}
+
+const SPK = {
+  on: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>',
+  off: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9.5l5 5M22 9.5l-5 5"/></svg>',
+};
+function initSoundBtn() {
+  const b = document.getElementById('sndBtn');
+  if (!b) return;
+  const paint = () => { b.innerHTML = sfx.on ? SPK.on : SPK.off; b.classList.toggle('is-off', !sfx.on); b.title = sfx.on ? 'Sounds on (click to mute)' : 'Sounds off'; b.setAttribute('aria-pressed', String(!sfx.on)); };
+  paint();
+  sfx.onChange(paint);
+  b.addEventListener('click', () => sfx.toggle());
 }
 
 boot();

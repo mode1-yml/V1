@@ -1,3 +1,4 @@
+import { sfx } from '../../../shared/sfx.js';
 // Small shared helpers for the play app.
 export const COLORS = ['#ff5a1f', '#ffb020', '#c6f432', '#2ecc71', '#19d3d3', '#3d7bff', '#7c5cff', '#d45cff', '#ff4fa3', '#ece8e1'];
 
@@ -6,6 +7,7 @@ export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ESC[c]);
 export const attr = (o) => esc(JSON.stringify(o));
 
 export function toast(text, kind = '') {
+  sfx.play(kind === 'is-error' ? 'error' : 'pop');
   const box = document.getElementById('toasts');
   const t = document.createElement('div');
   t.className = `toast ${kind}`;

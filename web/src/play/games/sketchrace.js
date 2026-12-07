@@ -5,21 +5,6 @@ const LEVEL = { easy: ['Easy', '×1'], medium: ['Medium', '×1.25'], hard: ['Har
 const THEME_NAMES = { mixed: 'Anything', animals: 'Animals', food: 'Food & drinks', home: 'Around the house', places: 'Places', actions: 'Actions', nature: 'Nature', sports: 'Sports & games', jobs: 'Jobs & people', fantasy: 'Fantasy', popculture: 'Pop culture', science: 'Science & space', holidays: 'Holidays', india: 'Indian life', kids: 'Super easy' };
 
 let current = null;
-let actx = null;
-function ding(up = true) {
-  try {
-    actx ||= new (window.AudioContext || window.webkitAudioContext)();
-    const o = actx.createOscillator(), g = actx.createGain();
-    o.type = 'triangle';
-    o.frequency.setValueAtTime(up ? 660 : 440, actx.currentTime);
-    o.frequency.exponentialRampToValueAtTime(up ? 1320 : 330, actx.currentTime + 0.18);
-    g.gain.setValueAtTime(0.12, actx.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + 0.35);
-    o.connect(g).connect(actx.destination);
-    o.start(); o.stop(actx.currentTime + 0.36);
-  } catch {}
-}
-
 const turnKey = (v) => `sr-${v.round}-${v.drawer}`;
 
 function wordBox(v) {
@@ -102,7 +87,7 @@ export default {
   },
   fx(type, data, c) {
     if (!current) return;
-    if (type === 'guessed') { ding(true); return; }
+    if (type === 'guessed') return; // the chat line plays the sound
     if (type === 'rate') {
       const box = current.body.querySelector('.sr__floats');
       if (!box) return;

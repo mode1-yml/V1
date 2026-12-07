@@ -9,6 +9,7 @@ import { COLORS, esc, attr, toast, chip, avatar } from './ui.js';
 import { mountAvatarEditor } from './avatar-edit.js';
 import { PRESETS, PRESET_GROUPS, presetUrl } from './presets.js';
 import { gameIcon, icon } from '../../../shared/icons.js';
+import { sfx, initClickFx } from '../../../shared/sfx.js';
 import { RENDERERS } from './games/index.js';
 import { voice, initVoice, syncVoice, joinVoice, leaveVoice, toggleMute, toggleDeafen, forceMute, repaintSpeaking } from './voice.js';
 
@@ -48,8 +49,24 @@ function send(event, payload) {
 }
 export const act = (msg) => send('act', msg);
 
+/** Sounds for what changed between two room snapshots. */
+function roomSounds(prev, s) {
+  if (!prev || prev.code !== s.code) return;
+  if (prev.status !== 'playing' && s.status === 'playing') return sfx.play('start');
+  if (prev.status === 'playing' && s.status === 'over') return sfx.play('over');
+  const online = (x) => x.members.filter((m) => m.online).length;
+  if (online(s) > online(prev)) return sfx.play('join');
+  if (online(s) < online(prev)) return sfx.play('leave');
+  const last = prev.chat[prev.chat.length - 1];
+  const fresh = s.chat.slice(last ? s.chat.findIndex((c) => c.t === last.t && c.text === last.text) + 1 : 0);
+  if (fresh.some((c) => c.sys && c.kind === 'good')) return sfx.play('good');
+  if (fresh.some((c) => c.sys && c.kind === 'warn')) return sfx.play('pop');
+  if (fresh.some((c) => !c.sys && c.from !== store.pid)) sfx.play('message');
+}
+
 socket.on('room', (s) => {
   if (snap && snap.code !== s.code && (voice.on || voice.wanted)) leaveVoice();
+  roomSounds(snap, s);
   snap = s;
   offset = s.now - Date.now();
   if (screen !== 'room') { screen = 'room'; history.replaceState(null, '', `/play/${s.code}`); }
@@ -123,7 +140,23 @@ window.visualViewport?.addEventListener('resize', () => {
 window.visualViewport?.addEventListener('scroll', syncViewport);
 appMQ.addEventListener('change', () => render());
 
+const SPK = {
+  on: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>',
+  off: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9.5l5 5M22 9.5l-5 5"/></svg>',
+};
+function renderSoundBtn() {
+  const b = document.getElementById('sndBtn');
+  b.innerHTML = sfx.on ? SPK.on : SPK.off;
+  b.setAttribute('aria-pressed', String(!sfx.on));
+  b.title = sfx.on ? 'Sounds on (click to mute)' : 'Sounds off';
+  b.classList.toggle('is-off', !sfx.on);
+}
+document.getElementById('sndBtn').addEventListener('click', () => sfx.toggle());
+sfx.onChange(renderSoundBtn);
+initClickFx();
+
 function renderTopbar() {
+  renderSoundBtn();
   const p = store.profile;
   const me = document.getElementById('meChip');
   me.innerHTML = p ? `${avatar({ ...p, id: store.pid, pic: store.pic }, 30)}<span>${esc(p.name)}</span>` : '<span>Set up profile</span>';
@@ -376,6 +409,9 @@ function renderRoom() {
     mountSlots(body, c);
     restoreInputs(body, saved);
     R.after?.(body, c);
+    const myTurn = /\b(your turn|your move|choose a word to draw)\b/i.test(body.textContent);
+    if (myTurn && !wasMyTurn) sfx.play('turn');
+    wasMyTurn = myTurn;
   } catch (e) { console.error(e); body.innerHTML = '<p>Something went wrong drawing this game.</p>'; }
   const over = host.querySelector('.game__over');
   if (snap.status === 'over' && snap.game.result) {
@@ -386,6 +422,7 @@ function renderRoom() {
   } else over.hidden = true;
 }
 let switching = false;
+let wasMyTurn = false;
 
 /* keep text inputs stable across re-renders */
 function saveInputs(root) {
@@ -480,14 +517,17 @@ function openRules(id) {
 }
 document.getElementById('rules').addEventListener('click', (e) => { if (e.target.id === 'rules') e.target.close(); });
 
-// countdown badges
+// countdown badges (with a soft tick for the last 5 seconds of a game timer)
+let lastTick = -1, tickNow = false;
 setInterval(() => {
   document.querySelectorAll('[data-deadline]').forEach((el) => {
     const left = Math.max(0, Math.ceil((+el.dataset.deadline - (Date.now() + offset)) / 1000));
     const b = el.querySelector('b');
     if (b) b.textContent = `${left}s`;
     el.classList.toggle('is-low', left <= 5);
+    if (left > 0 && left <= 5 && el.closest('.game__body') && left !== lastTick) { lastTick = left; tickNow = true; }
   });
+  if (tickNow) { sfx.play('tick'); tickNow = false; }
 }, 250);
 
 /* ---------------- boot ---------------- */

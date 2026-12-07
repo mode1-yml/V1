@@ -751,3 +751,15 @@ body.app { background: var(--ink); }
   html.sr-app .sr__who small { white-space: nowrap; }
   html.sr-app .toasts { bottom: auto; top: calc(var(--vvt, 0px) + var(--tbh, 56px) + 8px); }
 }
+
+/* sound on/off button */
+.topbar__snd { margin-left: auto; width: 38px; height: 38px; flex: none; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--line); color: var(--bone); transition: border-color .2s, color .2s; }
+.topbar__snd svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.topbar__snd:hover { border-color: var(--ember); }
+.topbar__snd.is-off { color: var(--muted); }
+.topbar__room:not([hidden]) ~ .topbar__snd, .topbar__voice:not([hidden]) ~ .topbar__snd { margin-left: 0; }
+.topbar__snd ~ .topbar__me { margin-left: 0; }
+@media (max-width: 760px) {
+  .topbar__snd { order: 2; width: 36px; height: 36px; }
+  .topbar__me { order: 3; }
+}
