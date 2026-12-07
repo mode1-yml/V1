@@ -37,25 +37,14 @@ const FX_SHADER = {
       col = mix(col, vec3(l), 0.3 + fear * 0.3);
       col *= vec3(0.9, 0.97, 1.1);
       float pulse = fear * (0.5 + 0.5 * sin(time * (6.0 + fear * 8.0)));
-      float v = smoothstep(0.95, 0.18 + pulse * 0.08, length(c * vec2(aspect * 0.72, 1.0)));
-      col *= mix(0.12, 1.0, v);
+      float v = smoothstep(1.15, 0.3 + pulse * 0.12, length(c * vec2(aspect * 0.72, 1.0)));
+      col *= mix(0.3, 1.0, v);
       col += (rnd(uv * (time + 1.7)) - 0.5) * (0.05 + fear * 0.08);
       col = mix(col, vec3(0.3, 0.0, 0.0), hurt * 0.4);
       col *= 1.0 - blink;
       gl_FragColor = vec4(max(col, 0.0), 1.0);
     }`,
 };
-
-function lensCookie() {
-  const c = document.createElement('canvas'); c.width = c.height = 256;
-  const g = c.getContext('2d');
-  const grd = g.createRadialGradient(128, 128, 0, 128, 128, 128);
-  grd.addColorStop(0, '#fff'); grd.addColorStop(0.22, '#f4f0e8'); grd.addColorStop(0.3, '#c9c5be'); grd.addColorStop(0.36, '#ebe7df'); grd.addColorStop(0.6, '#b0aca4'); grd.addColorStop(0.85, '#5a5652'); grd.addColorStop(1, '#000');
-  g.fillStyle = grd; g.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(0,0,0,${Math.random() * 0.14})`; g.beginPath(); g.arc(128 + (Math.random() - 0.5) * 160, 128 + (Math.random() - 0.5) * 160, 2 + Math.random() * 8, 0, 7); g.fill(); }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
 
 function itemMesh(kind) {
   const g = new THREE.Group();
@@ -87,6 +76,7 @@ export function startLodge({ getCtx }) {
     <canvas class="lg__cv"></canvas>
     <div class="lg__slats" hidden></div>
     <div class="lg__hud">
+      <div class="lg__rad"><canvas class="lg__radar" width="240" height="240"></canvas><span class="lg__radl"></span></div>
       <div class="lg__obj"></div>
       <div class="lg__msg"></div>
       <div class="lg__dot"></div>
@@ -116,7 +106,8 @@ export function startLodge({ getCtx }) {
         <p>A blizzard. A dark ski lodge. Something lives in the walls.</p>
         <p><b>It is blind. It hunts by sound.</b> Running, creaky boards, gunshots and talking all draw it in. Crouch to stay silent.</p>
         <p>Find the <b>fuse</b> for the basement breaker, then the <b>fuel</b> and the <b>keys</b> for the snowmobile in the garage. Start it, and be in the garage when it leaves.</p>
-        <p class="lg__keys">${COARSE ? 'Left thumb moves. Right thumb looks. Buttons on the right.' : 'WASD move · Mouse look · Shift run · C crouch · E use · Click shoot · F light · G drop · Space hold breath · Esc menu'}</p>
+        <p>Your flashlight is <b>off</b>. The radar shows where it is. If it takes you, you wake up somewhere else.</p>
+        <p class="lg__keys">${COARSE ? 'Left thumb moves. Right thumb looks. Buttons on the right.' : 'WASD move · Mouse look · Shift run · C crouch · E use · Click shoot · F flashlight · G drop · Space hold breath · Esc menu'}</p>
         <button type="button" class="lg__enter">${COARSE ? 'TAP TO ENTER' : 'CLICK TO ENTER'}</button>
         <p class="lg__small">Use headphones.</p>
       </div>
@@ -135,7 +126,7 @@ export function startLodge({ getCtx }) {
   document.documentElement.classList.add('lg-on');
   const $ = (s) => root.querySelector(s);
   const ui = {
-    obj: $('.lg__obj'), msg: $('.lg__msg'), prompt: $('.lg__prompt'), inv: $('.lg__inv'), stam: $('.lg__stam i'), breath: $('.lg__breath'), breathI: $('.lg__breath i'),
+    radar: $('.lg__radar'), radarLabel: $('.lg__radl'), obj: $('.lg__obj'), msg: $('.lg__msg'), prompt: $('.lg__prompt'), inv: $('.lg__inv'), stam: $('.lg__stam i'), breath: $('.lg__breath'), breathI: $('.lg__breath i'),
     noise: [...root.querySelectorAll('.lg__noise b')], spec: $('.lg__spec'), slats: $('.lg__slats'), scare: $('.lg__scare'), intro: $('.lg__intro'), pause: $('.lg__pause'), end: $('.lg__end'),
     fire: $('[data-b="fire"]'), drop: $('[data-b="drop"]'), bbreath: $('[data-b="breath"]'), use: $('[data-b="use"]'), crouch: $('[data-b="crouch"]'), run: $('[data-b="run"]'), light: $('[data-b="light"]'),
   };
@@ -157,9 +148,9 @@ export function startLodge({ getCtx }) {
   const hemi = new THREE.HemisphereLight(0x50648a, 0x120e0a, 2.2); scene.add(hemi);
 
   const world = buildWorld(scene, { quality });
-  const FLASH = 85;
-  const flash = new THREE.SpotLight(0xfff0d6, FLASH, 30, 0.52, 0.55, 1.25);
-  flash.map = lensCookie();
+  const FLASH = 50;
+  // a wide flood that fills the whole view (no bright circle), softening only at the very edges
+  const flash = new THREE.SpotLight(0xfff0d6, FLASH, 30, 1.2, 0.45, 1.15);
   flash.castShadow = true;
   flash.shadow.mapSize.set(COARSE ? 512 : 1024, COARSE ? 512 : 1024);
   flash.shadow.bias = -0.0006; flash.shadow.camera.near = 0.2; flash.shadow.camera.far = 28;
@@ -184,7 +175,7 @@ export function startLodge({ getCtx }) {
     vertexShader: `uniform vec3 cam, dir; uniform float on, t; varying float a;
       void main(){ vec3 p = position; p.y += sin(t*0.3 + p.x*3.0)*0.15; p.x += cos(t*0.2 + p.z*2.0)*0.12;
         vec3 w = cam + mod(p + 5.0, 10.0) - 5.0; vec3 d = w - cam; float dl = length(d);
-        a = on * smoothstep(0.9, 0.985, dot(d / dl, dir)) * smoothstep(7.0, 1.0, dl) * smoothstep(0.2, 0.8, dl);
+        a = on * smoothstep(0.45, 0.8, dot(d / dl, dir)) * smoothstep(7.0, 1.0, dl) * smoothstep(0.2, 0.8, dl);
         vec4 mv = modelViewMatrix * vec4(w, 1.0); gl_PointSize = clamp(5.0 / -mv.z, 1.0, 3.5); gl_Position = projectionMatrix * mv; }`,
     fragmentShader: 'varying float a; void main(){ vec2 c = gl_PointCoord - 0.5; if (dot(c,c) > 0.25) discard; gl_FragColor = vec4(0.9, 0.86, 0.78, a * 0.32); }',
   });
@@ -211,7 +202,7 @@ export function startLodge({ getCtx }) {
   torch.position.set(0.1, -0.06, 0.04); torch.rotation.set(0.08, 0.06, 0);
 
   /* ---------- state ---------- */
-  const me = { x: 0, z: 0, l: 1, y: 0, eye: EYE.stand, yaw: Math.PI, pitch: 0, vx: 0, vz: 0, crouch: false, run: false, stamina: 1, light: true, alive: true, hidden: null, breathOn: false, breath: 1, item: null, gun: false, ammo: 0, placed: false, stepD: 0, bob: 0, shake: 0, recoil: 0, fireAt: 0 };
+  const me = { x: 0, z: 0, l: 1, y: 0, eye: EYE.stand, yaw: Math.PI, pitch: 0, vx: 0, vz: 0, crouch: false, run: false, stamina: 1, light: false, alive: true, hidden: null, breathOn: false, breath: 1, item: null, gun: false, ammo: 0, placed: false, stepD: 0, bob: 0, shake: 0, recoil: 0, fireAt: 0 };
   let view = null, started = false, paused = false, minimized = false, destroyed = false, power = false, escapeOn = false;
   let audio = null;
   const snaps = [];
@@ -242,6 +233,7 @@ export function startLodge({ getCtx }) {
     started = true;
     paused = false;
     ui.pause.hidden = true;
+    if (lightHint && !me.light) setTimeout(() => { if (lightHint && !me.light) say(COARSE ? 'It is pitch dark. Tap LIGHT to turn on your flashlight.' : 'It is pitch dark. Press F to turn on your flashlight.', 5000); }, 900);
     if (COARSE) {
       try { const p = document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }); p?.then?.(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {}); } catch {}
     } else lockPointer();
@@ -331,7 +323,8 @@ export function startLodge({ getCtx }) {
   ui.spec.addEventListener('click', () => specIdx++);
 
   /* ---------- actions ---------- */
-  function toggleLight() { if (!me.alive) return; me.light = !me.light; audio?.click(); }
+  function toggleLight() { if (!me.alive) return; me.light = !me.light; audio?.click(); lightHint = false; }
+  let lightHint = true;
   function drop() { if (me.alive && me.item && !me.hidden) act({ type: 'drop' }); }
   function breathe(on) { if (!me.hidden) return; me.breathOn = on; act({ type: 'breath', on }); }
   function fire() {
@@ -423,9 +416,10 @@ export function startLodge({ getCtx }) {
       case 'shot': if (e.pid !== myId) { audio?.gun(at(e)); muzzle.position.set(e.x, e.y, e.z); muzzle.intensity = 25; } if (e.pid === myId && e.hit) say('HIT. It is stunned. Move!', 2000); break;
       case 'stun': audio?.shriek(at(e), 1); if (!e.hit) say(`It is stunned for ${e.secs} seconds.`, 2200); break;
       case 'caught':
-        if (e.pid === myId) startScare();
-        else { audio?.scream(at(e)); say(`${nameOf(e.pid)} was taken.`, 3500, 'is-red'); }
+        if (e.pid === myId) { startScare(); deaths++; }
+        else { audio?.scream(at(e)); say(`${nameOf(e.pid)} was taken. They will wake up somewhere else.`, 3500, 'is-red'); }
         break;
+      case 'respawn': if (e.pid == null || e.pid === myId) respawn(e.x, e.z, e.l, e.yaw); break;
       case 'power': power = true; audio?.power(); say('The power is back. The garage door is open.', 4200); flicker(2); break;
       case 'sled': say(`${nameOf(e.by)} ${e.part === 'gas' ? 'filled the tank' : 'put the keys in'}.`, 3000); break;
       case 'engine': escapeOn = true; audio?.engine(true, { x: world.sled.position.x, y: MAP.LH + 0.8, z: world.sled.position.z }); say('THE ENGINE IS RUNNING. EVERYONE TO THE GARAGE.', 5000, 'is-red'); break;
@@ -437,6 +431,70 @@ export function startLodge({ getCtx }) {
   function flicker(sec) { flickerUntil = performance.now() + sec * 1000; }
   const nameOf = (pid) => ctx()?.member(pid)?.name || 'Someone';
 
+  let deaths = 0;
+
+  /* ---------- radar (top left): where it is, relative to where you look ---------- */
+  const rc = ui.radar.getContext('2d');
+  const RANGE = 26;
+  function drawRadar(T) {
+    const W = ui.radar.width, R = W / 2 - 6, c = W / 2;
+    rc.clearRect(0, 0, W, W);
+    rc.fillStyle = 'rgba(6,10,8,.78)'; rc.beginPath(); rc.arc(c, c, R, 0, 7); rc.fill();
+    rc.strokeStyle = 'rgba(120,200,140,.22)'; rc.lineWidth = 2;
+    for (const k of [1, 0.66, 0.33]) { rc.beginPath(); rc.arc(c, c, R * k, 0, 7); rc.stroke(); }
+    rc.beginPath(); rc.moveTo(c - R, c); rc.lineTo(c + R, c); rc.moveTo(c, c - R); rc.lineTo(c, c + R); rc.stroke();
+    // sweep
+    const sw = (T * 2.4) % (Math.PI * 2);
+    for (let i = 0; i < 14; i++) {
+      rc.strokeStyle = `rgba(120,220,150,${0.32 * (1 - i / 14)})`;
+      rc.beginPath(); rc.moveTo(c, c); rc.lineTo(c + Math.cos(sw - i * 0.04) * R, c + Math.sin(sw - i * 0.04) * R); rc.stroke();
+    }
+    const yaw = me.yaw;
+    const toR = (x, z) => {
+      const dx = x - me.x, dz = z - me.z;
+      const rx = dx * Math.cos(yaw) - dz * Math.sin(yaw);          // to the right
+      const fw = -dx * Math.sin(yaw) - dz * Math.cos(yaw);         // ahead
+      let px = rx / RANGE * R, py = -fw / RANGE * R;
+      const d = Math.hypot(px, py), out = d > R - 8;
+      if (out) { px *= (R - 8) / d; py *= (R - 8) / d; }
+      return { x: c + px, y: c + py, out, dist: Math.hypot(dx, dz) };
+    };
+    // the others
+    for (const r of remote.values()) {
+      if (!r.alive || r.x == null) continue;
+      const p = toR(r.x, r.z);
+      rc.fillStyle = r.l === me.l ? 'rgba(200,230,210,.85)' : 'rgba(200,230,210,.35)';
+      rc.fillRect(p.x - 4, p.y - 4, 8, 8);
+    }
+    // you
+    rc.fillStyle = '#d8f0de'; rc.beginPath(); rc.moveTo(c, c - 11); rc.lineTo(c + 8, c + 8); rc.lineTo(c, c + 4); rc.lineTo(c - 8, c + 8); rc.closePath(); rc.fill();
+    // the monster
+    let label = '';
+    if (mon.s === 5) label = 'IN THE WALLS';
+    else if (snaps.length) {
+      const p = toR(mon.x, mon.z);
+      const same = mon.l === me.l;
+      const pulse = 0.55 + 0.45 * Math.sin(T * (mon.s === 3 ? 14 : 5));
+      rc.fillStyle = `rgba(230,40,30,${same ? 0.55 + pulse * 0.45 : 0.4})`;
+      rc.strokeStyle = '#e8281e'; rc.lineWidth = 3;
+      rc.beginPath(); rc.arc(p.x, p.y, same ? 9 + pulse * 3 : 8, 0, 7);
+      if (same) rc.fill(); else rc.stroke();
+      if (!same) { rc.fillStyle = '#e8281e'; rc.font = '700 20px monospace'; rc.textAlign = 'center'; rc.fillText(mon.l > me.l ? '\u25B2' : '\u25BC', p.x, p.y + 7); }
+      label = `${Math.round(p.dist)} M · ${same ? 'THIS FLOOR' : mon.l > me.l ? 'ABOVE YOU' : 'BELOW YOU'}${mon.s === 3 ? ' · HUNTING' : mon.s === 6 ? ' · STUNNED' : ''}`;
+    }
+    if (label !== drawRadar.label) { drawRadar.label = label; ui.radarLabel.textContent = label; }
+  }
+  function respawn(x, z, l, yaw) {
+    if (me.alive) return;
+    me.x = x; me.z = z; me.l = l; me.y = MAP.floorY(l, x, z); me.yaw = yaw ?? me.yaw; me.pitch = 0;
+    me.vx = me.vz = 0; me.alive = true; me.hidden = null; me.breathOn = false; me.stamina = 1; me.crouch = false;
+    scare = null; ui.scare.classList.remove('is-on'); ui.slats.hidden = true;
+    wakeK = 1;
+    audio?.gasp();
+    say('You wake up somewhere else in the dark. It has lost you. For now.', 4200);
+    if (!COARSE && started && !paused) { try { canvas.requestPointerLock?.(); } catch {} }
+  }
+  let wakeK = 0;
   function startScare() {
     me.alive = false;
     if (me.hidden) { ui.slats.hidden = true; me.hidden = null; }
@@ -469,6 +527,7 @@ export function startLodge({ getCtx }) {
       me.item = m.item; me.gun = m.gun;
       if (performance.now() > me.fireAt) me.ammo = m.ammo;
       if (!m.alive && me.alive && !scare) { me.alive = false; }
+      if (m.alive && !me.alive && !scare && started) respawn(m.x, m.z, m.l, m.yaw);
       if (!m.hidden && me.hidden && m.alive) leaveHide();
     } else me.alive = false;
     if (v.power && !power) { power = true; }
@@ -635,14 +694,6 @@ export function startLodge({ getCtx }) {
       cy = h.l * MAP.LH + (h.kind === 'b' ? 0.22 : 1.45) + (me.breathOn ? 0 : Math.sin(T * 2.2) * 0.006);
     }
     let spectating = null;
-    if (!me.alive && !scare) {
-      const live = [...remote.entries()].filter(([, r]) => r.alive && !r.hidden);
-      if (live.length) {
-        const [id, r] = live[specIdx % live.length];
-        spectating = id;
-        cx = r.x; cy = r.y + EYE.stand; cz = r.z; yaw = r.yaw; pitch = r.pitch;
-      } else { cx = mon.x + 3; cy = mon.y + 2.2; cz = mon.z + 3; camera.lookAt(mon.x, mon.y + 1.4, mon.z); }
-    }
     camera.position.set(cx + (Math.random() - 0.5) * me.shake * 0.12, cy + (Math.random() - 0.5) * me.shake * 0.12, cz);
     if (me.alive || spectating) camera.rotation.set(pitch, yaw, Math.sin(me.bob * 0.5) * (me.run ? 0.012 : 0.004), 'YXZ');
     camera.fov += ((me.run ? 79 : 72) - camera.fov) * Math.min(1, dt * 4); camera.updateProjectionMatrix();
@@ -660,7 +711,7 @@ export function startLodge({ getCtx }) {
       hurt = e < 1.6 ? 0.6 + Math.sin(e * 30) * 0.4 : 0;
       blink = e < 1.6 ? 0 : Math.min(1, (e - 1.6) * 2) * (e > 3.4 ? Math.max(0, 1 - (e - 3.4)) : 1);
       ui.scare.classList.toggle('is-on', e < 1.6);
-      if (e > 4.4) { scare = null; ui.scare.classList.remove('is-on'); say('You were taken. You can watch the others.', 4000, 'is-red'); }
+      if (e > 4.4) { scare = null; ui.scare.classList.remove('is-on'); say('You were taken. You will wake up again…', 3000, 'is-red'); }
     }
 
     // ---- lights ----
@@ -700,6 +751,10 @@ export function startLodge({ getCtx }) {
     torch.visible = !me.gun;
 
     // ---- post ----
+    // between being taken and waking up: black, then the eyes open slowly
+    if (!me.alive && !scare) blink = 1;
+    if (wakeK > 0) { blink = Math.max(blink, wakeK * wakeK); wakeK = Math.max(0, wakeK - dt * 0.7); }
+    drawRadar(T);
     fxPass.uniforms.time.value = T; fxPass.uniforms.fear.value = fear; fxPass.uniforms.hurt.value = hurt; fxPass.uniforms.blink.value = blink;
     composer.render();
 

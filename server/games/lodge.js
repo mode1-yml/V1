@@ -9,20 +9,50 @@ const GRACE = 18;                    // quiet seconds before it wakes
 const DAWN = 15 * 60;                // after this, the night wins
 const ESCAPE = 25;                   // seconds from engine start to leaving
 const MAX_AMMO = 6;
+const RESPAWN = 6;                  // seconds after being caught
+const SAFE = 4;                     // seconds it ignores you after you wake up
 const SPEED = { wander: 1.7, hunt: 3.1, chase: 4.45, rage: 5.1, search: 1.2 };
 const R2 = (v) => Math.round(v * 100) / 100;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const cellOf = (o) => ({ l: o.l, cx: M.toCell(o.x), cz: M.toCell(o.z) });
 const STATE_CODE = { sleep: 0, wander: 1, hunt: 2, chase: 3, search: 4, walls: 5, stun: 6, eat: 7 };
 
+// plain floor anywhere in the house: not stairs, not the locked garage
+const LOOSE = M.FLOOR.filter((f) => '.ciPv'.includes(M.cell(f.l, f.cx, f.cz)) && !M.rampAt(f.l, f.cx, f.cz) && !M.holeAt(f.l, f.cx, f.cz) && !M.inGarage(f.l, M.center(f.cx), M.center(f.cz)));
+const GUNS = 4, AMMO_BOXES = 4;
+
+/** Random floor cells, spread out: no two closer than `gap` cells on the same floor. */
+function scatter(n, gap, taken = []) {
+  const out = [];
+  for (const f of shuffle([...LOOSE])) {
+    if (out.length >= n) break;
+    if ([...out, ...taken].some((o) => o.l === f.l && Math.abs(o.cx - f.cx) + Math.abs(o.cz - f.cz) < gap)) continue;
+    out.push(f);
+  }
+  return out;
+}
+
 function spawnItems(st) {
-  const spots = shuffle([...M.SPOTS.items]);
-  const kinds = ['fuse', 'gas', 'keys', 'gun', 'gun', 'ammo', 'ammo', 'ammo'];
-  // the fuse never starts in the basement next to the breaker, the keys never upstairs next to the stairs
+  // the three parts sit at the marked item spots; guns and bullets lie on the floor anywhere
+  const spots = shuffle([...M.SPOTS.items]).slice(0, 3);
+  const loose = scatter(GUNS + AMMO_BOXES, 5, spots);
+  const kinds = ['fuse', 'gas', 'keys', ...Array(GUNS).fill('gun'), ...Array(AMMO_BOXES).fill('ammo')];
+  const at = [...spots, ...loose];
   st.items = kinds.map((kind, i) => {
-    const s = spots[i];
-    return { id: `i${i}`, kind, l: s.l, x: M.center(s.cx) + (Math.random() - 0.5) * 0.6, z: M.center(s.cz) + (Math.random() - 0.5) * 0.6, n: kind === 'gun' ? 2 : kind === 'ammo' ? 1 + Math.floor(Math.random() * 2) : 0 };
+    const s = at[i % at.length];
+    return { id: `i${i}`, kind, l: s.l, x: M.center(s.cx) + (Math.random() - 0.5) * 0.8, z: M.center(s.cz) + (Math.random() - 0.5) * 0.8, n: kind === 'gun' ? 2 : kind === 'ammo' ? 1 + Math.floor(Math.random() * 2) : 0 };
   });
+}
+
+/** Where a caught player comes back: a quiet spot far from the monster. */
+function respawnSpot(st) {
+  const m = st.mon;
+  let best = null, bestD = -1;
+  for (const f of scatter(40, 0)) {
+    const d = Math.hypot(M.center(f.cx) - m.x, M.center(f.cz) - m.z) + Math.abs(f.l - m.l) * 14;
+    if (d > bestD) { bestD = d; best = f; }
+  }
+  return best || M.SPOTS.spawn[0];
 }
 
 function ev(st, api, e, data = {}) { api.relay('lodge', { e, ...data }); }
@@ -129,7 +159,7 @@ function monsterTick(st, api) {
   const alive = live(st);
   for (const id of alive) {
     const p = st.p[id];
-    if (p.hidden || p.l !== m.l) continue;
+    if (p.hidden || p.l !== m.l || st.time < (p.safeUntil || 0)) continue;
     const d = dist(p, m);
     if (d < 2.6 && m.state !== 'chase') { chase(st, api, id); break; }
     // it can feel a light shone on it
@@ -156,7 +186,7 @@ function monsterTick(st, api) {
   let speed = SPEED.wander;
   if (m.state === 'chase') {
     const p = st.p[m.pid];
-    if (!p || !p.alive || p.escaped) { setState(st, 'wander'); m.path = []; }
+    if (!p || !p.alive || p.escaped || st.time < (p.safeUntil || 0)) { setState(st, 'wander'); m.path = []; }
     else if (p.hidden) {
       const spot = M.SPOTS.hides.find((h) => h.id === p.hidden);
       if (dist(p, m) < 10 || st.p[m.pid].sawHide) {
@@ -211,13 +241,17 @@ function monsterTick(st, api) {
 
 function kill(st, api, id, how) {
   const p = st.p[id];
+  // a hidden player is pulled out in front of the hiding spot
+  if (p.hidden) { const h = M.SPOTS.hides.find((x) => x.id === p.hidden); if (h) { p.x = M.center(h.cx + h.fx); p.z = M.center(h.cz + h.fz); p.l = h.l; } }
   p.alive = false;
   p.hidden = null;
   p.breathOn = false;
-  if (p.item) { st.items.push({ id: `d${st.time}`, kind: p.item, l: p.l, x: p.x, z: p.z, n: 0 }); p.item = null; }
-  if (p.gun) { st.items.push({ id: `g${st.time}`, kind: 'gun', l: p.l, x: p.x + 0.3, z: p.z, n: p.ammo }); p.gun = false; p.ammo = 0; }
-  ev(st, api, 'caught', { pid: id, how, x: R2(p.x), y: R2(p.y), z: R2(p.z), l: p.l });
-  api.log(`${api.name(id)} was taken.`, 'warn');
+  p.deaths = (p.deaths || 0) + 1;
+  p.backAt = st.time + RESPAWN;
+  // what you carried stays where you fell; you keep your revolver
+  if (p.item) { st.items.push({ id: `d${st.time}${id}`, kind: p.item, l: p.l, x: p.x, z: p.z, n: 0 }); p.item = null; }
+  ev(st, api, 'caught', { pid: id, how, x: R2(p.x), y: R2(p.y), z: R2(p.z), l: p.l, back: RESPAWN });
+  api.log(`${api.name(id)} was taken. They will wake up somewhere else.`, 'warn');
   const m = st.mon;
   setState(st, 'eat', { until: st.time + 3.5, pid: null });
   m.path = [];
@@ -239,6 +273,7 @@ function catches(st, api) {
       } else p.exposed = 0;
       continue;
     }
+    if (st.time < (p.safeUntil || 0)) continue;
     if (p.l === m.l && Math.abs(p.y - m.y) < 1.6 && dist(p, m) < 1.15) return kill(st, api, id, 'caught');
   }
 }
@@ -249,6 +284,17 @@ function tick(st, api) {
   if (st.phase === 'end') return 'silent';
   st.time += TICK;
   const t = st.time;
+
+  // caught players wake up again somewhere quiet
+  for (const id of st.ids) {
+    const p = st.p[id];
+    if (p.alive || p.escaped || !p.backAt || t < p.backAt) continue;
+    const f = respawnSpot(st);
+    p.alive = true; p.backAt = 0; p.safeUntil = t + SAFE;
+    p.l = f.l; p.x = M.center(f.cx); p.z = M.center(f.cz); p.y = M.floorY(p.l, p.x, p.z); p.at = 0; p.speed = 0; p.breath = 1;
+    api.send([id], 'lodge', { e: 'respawn', l: p.l, x: R2(p.x), z: R2(p.z), yaw: Math.random() * Math.PI * 2 });
+    st.dirty = true;
+  }
 
   // player noise and breath
   for (const id of live(st)) {
@@ -268,6 +314,7 @@ function tick(st, api) {
     else if (p.mv === 'walk' || sp > 1.9) r = M.isCreaky(p.l, p.x, p.z) ? 11 : 4.5;
     else if (p.mv === 'crouch' && M.isCreaky(p.l, p.x, p.z) && sp > 0.4) r = 4;
     if (p.talk) r = Math.max(r, 9);
+    if (t < (p.safeUntil || 0)) r = 0;
     p.noise = r;
     if (r) noise(st, p.l, p.x, p.z, r, id, 'step');
   }
@@ -280,7 +327,7 @@ function tick(st, api) {
 
   // end conditions
   if (st.phase !== 'end') {
-    if (!live(st).length) finish(st, api);
+    if (!st.ids.length) finish(st, api);
     else if (st.phase === 'escape' && t >= st.escapeAt) finish(st, api);
     else if (t >= DAWN) finish(st, api, 'dawn');
   }
@@ -304,6 +351,7 @@ function finish(st, api, why) {
   const escaped = [];
   if (st.escapeAt && st.time >= st.escapeAt) {
     for (const id of live(st)) { const p = st.p[id]; if (!p.hidden && M.inGarage(p.l, p.x, p.z)) { p.escaped = true; escaped.push(id); } }
+    for (const id of st.ids) if (st.p[id].deaths) api.log(`${api.name(id)} was taken ${st.p[id].deaths} time${st.p[id].deaths === 1 ? '' : 's'}.`);
   }
   for (const id of escaped) api.addScore(id, 3);
   st.result = escaped.length ? 'escape' : why === 'dawn' ? 'dawn' : 'dead';
@@ -330,7 +378,7 @@ export default {
     };
     ids.forEach((id, i) => {
       const a = (i / ids.length) * Math.PI * 2;
-      st.p[id] = { l: sp.l, x: M.center(sp.cx) + Math.cos(a) * 0.9, z: M.center(sp.cz) + Math.sin(a) * 0.9, y: sp.l * M.LH, yaw: 0, pitch: 0, mv: 'idle', mvc: 0, fl: true, talk: false, alive: true, escaped: false, hidden: null, breath: 1, breathOn: false, item: null, gun: false, ammo: 0, noise: 0, speed: 0, at: 0 };
+      st.p[id] = { l: sp.l, x: M.center(sp.cx) + Math.cos(a) * 0.9, z: M.center(sp.cz) + Math.sin(a) * 0.9, y: sp.l * M.LH, yaw: 0, pitch: 0, mv: 'idle', mvc: 0, fl: false, talk: false, alive: true, escaped: false, hidden: null, breath: 1, breathOn: false, item: null, gun: false, ammo: 0, noise: 0, speed: 0, at: 0 };
     });
     spawnItems(st);
     st.loop = api.timer(100, () => tick(st, api));
@@ -501,7 +549,7 @@ export default {
       dawnAt: toMs(DAWN),
       items: st.items.map((i) => ({ id: i.id, kind: i.kind, l: i.l, x: R2(i.x), z: R2(i.z) })),
       ids: st.ids,
-      players: Object.fromEntries(st.ids.map((id) => [id, { alive: st.p[id].alive, escaped: st.p[id].escaped, item: st.p[id].item, gun: st.p[id].gun }])),
+      players: Object.fromEntries(st.ids.map((id) => [id, { alive: st.p[id].alive, escaped: st.p[id].escaped, item: st.p[id].item, gun: st.p[id].gun, deaths: st.p[id].deaths || 0 }])),
       me: me ? { alive: me.alive, item: me.item, gun: me.gun, ammo: me.ammo, hidden: me.hidden, x: R2(me.x), z: R2(me.z), l: me.l, yaw: me.yaw } : null,
     };
   },

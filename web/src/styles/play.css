@@ -1058,7 +1058,11 @@ html.lg-on, html.lg-on body { overflow: hidden; overscroll-behavior: none; }
 .lg__slats[data-kind="b"] { background: linear-gradient(180deg, rgba(4,3,2,.98) 0 38%, rgba(4,3,2,.6) 44%, rgba(4,3,2,0) 52%, rgba(4,3,2,0) 88%, rgba(4,3,2,.9) 100%); }
 .lg__slats[data-kind="l"] { background: repeating-linear-gradient(180deg, rgba(10,11,12,.97) 0 14px, rgba(0,0,0,0) 14px 22px); }
 .lg__hud { position: absolute; inset: 0; z-index: 3; pointer-events: none; text-shadow: 0 1px 2px #000; }
-.lg__obj { position: absolute; left: max(14px, env(safe-area-inset-left)); top: 12px; font-size: 11px; letter-spacing: .04em; }
+.lg__rad { position: absolute; left: max(14px, env(safe-area-inset-left)); top: 12px; width: 120px; display: grid; justify-items: center; gap: 4px; }
+.lg__radar { width: 120px; height: 120px; display: block; }
+.lg__radl { font-size: 9px; letter-spacing: .1em; color: #e8584a; min-height: 11px; white-space: nowrap; }
+.lg__obj { position: absolute; left: max(14px, env(safe-area-inset-left)); top: 152px; font-size: 11px; letter-spacing: .04em; }
+@media (max-height: 460px) { .lg__rad { width: 96px; top: 8px; } .lg__radar { width: 96px; height: 96px; } .lg__obj { top: 124px; } }
 .lg__obj ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
 .lg__obj li { display: flex; gap: 8px; align-items: baseline; opacity: .85; }
 .lg__obj li i { width: 9px; height: 9px; border: 1.5px solid currentColor; flex: none; transform: translateY(1px); }
