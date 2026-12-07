@@ -10,6 +10,7 @@ import { mountAvatarEditor } from './avatar-edit.js';
 import { PRESETS, PRESET_GROUPS, presetUrl } from './presets.js';
 import { gameIcon, icon } from '../../../shared/icons.js';
 import { sfx, initClickFx } from '../../../shared/sfx.js';
+import morphdom from 'morphdom';
 import { RENDERERS } from './games/index.js';
 import { voice, initVoice, syncVoice, joinVoice, leaveVoice, toggleMute, toggleDeafen, forceMute, repaintSpeaking } from './voice.js';
 
@@ -79,7 +80,7 @@ socket.on('fx', ({ type, data }) => {
   const r = snap?.game && RENDERERS[snap.gameId];
   r?.fx?.(type, data, ctx());
 });
-socket.on('kicked', () => { leaveVoice(); snap = null; screen = 'home'; toast('You were removed from the room.', 'is-error'); history.replaceState(null, '', '/play'); render(); });
+socket.on('kicked', () => { leaveVoice(); snap = null; screen = 'home'; toast('You were removed from the room.', 'is-error'); history.replaceState(null, '', '/'); render(); });
 socket.on('connect', async () => { if (store.pic) await send('avatar', store.pic); if (snap?.code) send('room:join', snap.code); });
 socket.on('disconnect', () => toast('Connection lost. Reconnecting…', 'is-error'));
 
@@ -95,7 +96,7 @@ function ctx() {
       if (!persisted.has(key)) persisted.set(key, make());
       const obj = persisted.get(key);
       const slot = body.querySelector(`[data-slot="${key}"]`);
-      if (slot) slot.replaceWith(obj.el || obj);
+      if (slot) { (obj.el || obj).dataset.slotKey = key; slot.replaceWith(obj.el || obj); }
       return obj;
     },
     chat: (text) => send('chat', text),
@@ -104,11 +105,14 @@ function ctx() {
 }
 
 /* ---------------- screens ---------------- */
+let lastView = '';
 function render() {
   renderTopbar();
-  if (!store.profile || editingProfile) renderProfile();
-  else if (screen === 'room' && snap) renderRoom();
+  const view = !store.profile || editingProfile ? 'profile' : screen === 'room' && snap ? 'room' : 'home';
+  if (view === 'profile') renderProfile();
+  else if (view === 'room') renderRoom();
   else renderHome();
+  if (view !== lastView) { window.scrollTo({ top: 0, behavior: 'instant' }); lastView = view; } // a new screen starts at the top
   syncAppMode();
 }
 
@@ -262,7 +266,7 @@ function gameCard(g, { selectable = false, selected = false } = {}) {
     <button type="button" class="gcard__hit" ${selectable ? `data-pick="${g.id}"` : `data-create="${g.id}"`} aria-label="${selectable ? 'Select' : 'Create a room for'} ${esc(g.name)}"></button>
     <div class="gcard__art" aria-hidden="true">${gameIcon(g.id)}</div>
     <div class="gcard__body">
-      <p class="mono gcard__meta">${esc(g.tag)} · ${g.min === g.max ? g.min : `${g.min}–${g.max}`} players · ${esc(g.minutes)} min</p>
+      <p class="mono gcard__meta"><span class="gcard__tag">${esc(g.tag)} · </span>${g.min === g.max ? g.min : `${g.min}–${g.max}`} players<span class="gcard__mins"> · ${esc(g.minutes)} min</span></p>
       <h3>${esc(g.name)}</h3>
       <p>${esc(g.blurb)}</p>
     </div>
@@ -276,16 +280,19 @@ function renderHome() {
   <section class="home">
     <div class="home__head">
       <div>
-        <p class="mono label">Lobby</p>
-        <h1 class="h1">Pick a game, <span class="serif">make a room.</span></h1>
-        <p class="lead">Choose any game below to create a private room, then share the 4-letter code with friends. You can switch games inside the room.</p>
+        <h1 class="h1">Party games <span class="serif">with friends.</span></h1>
+        <ol class="steps">
+          <li><b>1</b><span>Tap a game below</span></li>
+          <li><b>2</b><span>Send your friends the link</span></li>
+          <li><b>3</b><span>Play together, with voice chat</span></li>
+        </ol>
       </div>
       <form class="join" id="joinForm">
-        <label class="mono" for="joinCode">Got a code?</label>
+        <label class="mono" for="joinCode">Friend sent you a code?</label>
         <div class="join__row"><input id="joinCode" name="code" maxlength="4" placeholder="ABCD" autocomplete="off" required value="${esc(wantRoom || '')}" /><button class="btn" type="submit">Join</button></div>
       </form>
     </div>
-    <div class="open-rooms" id="openRooms"><p class="mono label">Open rooms · join one now</p><div class="open-rooms__list"><p class="small muted">Looking for rooms…</p></div></div>
+    <div class="open-rooms" id="openRooms"><p class="mono label">Rooms open right now</p><div class="open-rooms__list"><p class="small muted">Looking for rooms…</p></div></div>
     ${featured ? `<div class="featured">${gameCard(featured)}<p class="mono">Click the card to create a room for ${esc(featured.name)}</p></div>` : ''}
     <div class="ggrid">${GAME_META.map((g) => gameCard(g)).join('')}</div>
   </section>`;
@@ -369,7 +376,7 @@ function renderRoom() {
     stage.dataset.mode = 'lobby';
     const online = snap.members.filter((m) => m.online).length;
     const okCount = online >= g.min && online <= g.max;
-    stage.innerHTML = `<div class="lobby">
+    morphInto(stage, `<div class="lobby">
       <div class="lobby__game" style="--h:${g.hue}">
         <div class="lobby__art" aria-hidden="true">${gameIcon(g.id)}</div>
         <div>${rulesHTML(g)}</div>
@@ -388,7 +395,7 @@ function renderRoom() {
         <p class="mono label">Choose a game</p>
         <div class="ggrid ggrid--compact">${GAME_META.map((x) => gameCard(x, { selectable: true, selected: x.id === snap.gameId })).join('')}</div>
       </div>
-    </div>`;
+    </div>`);
     return;
   }
 
@@ -404,10 +411,7 @@ function renderRoom() {
   const c = ctx();
   const spectating = !snap.game.players.some((p) => p.id === store.pid);
   try {
-    const saved = saveInputs(body);
-    body.innerHTML = (spectating ? '<p class="spectate mono">You joined mid-game, so you are spectating until the next round.</p>' : '') + R.render(c);
-    mountSlots(body, c);
-    restoreInputs(body, saved);
+    morphInto(body, (spectating ? '<p class="spectate mono">You joined mid-game, so you are spectating until the next round.</p>' : '') + R.render(c));
     R.after?.(body, c);
     const myTurn = /\b(your turn|your move|choose a word to draw)\b/i.test(body.textContent);
     if (myTurn && !wasMyTurn) sfx.play('turn');
@@ -424,24 +428,35 @@ function renderRoom() {
 let switching = false;
 let wasMyTurn = false;
 
-/* keep text inputs stable across re-renders */
-function saveInputs(root) {
-  const out = {};
-  root.querySelectorAll('[data-keep]').forEach((el) => { out[el.dataset.keep] = { v: el.value, f: el === document.activeElement, s: el.selectionStart, e: el.selectionEnd }; });
-  return out;
-}
-function restoreInputs(root, saved) {
-  root.querySelectorAll('[data-keep]').forEach((el) => {
-    const s = saved[el.dataset.keep];
-    if (!s) return;
-    if (el.type !== 'radio' && el.type !== 'checkbox') el.value = s.v;
-    if (s.f) { el.focus(); try { el.setSelectionRange(s.s, s.e); } catch {} }
+/* Update a part of the page in place (instead of replacing it), so a focused text box keeps
+   its focus, text and on-screen keyboard while other players' moves come in. Mounted widgets
+   (drawing pads, the type-race box) are kept as they are. */
+const isField = (el) => el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT';
+function morphInto(root, html) {
+  const next = root.cloneNode(false);
+  next.innerHTML = html;
+  morphdom(root, next, {
+    childrenOnly: true,
+    getNodeKey: (n) => (n.nodeType === 1 ? n.dataset.slotKey || n.dataset.slot || n.dataset.keep || n.id || undefined : undefined),
+    onBeforeElUpdated(from, to) {
+      if (to.dataset.slot && from.dataset.slotKey === to.dataset.slot) return false;
+      const typed = (from.tagName === 'TEXTAREA' || (from.tagName === 'INPUT' && /^(text|search|number|email|url|tel)$/.test(from.type))) && !to.defaultValue;
+      if (isField(from) && (from === document.activeElement || from.dataset.keep || typed)) {
+        if (from.type === 'checkbox' || from.type === 'radio') to.checked = from.checked;
+        else to.value = from.value;
+      }
+      return !from.isEqualNode(to);
+    },
   });
+  mountSlots(root);
 }
-function mountSlots(root, c) {
+function mountSlots(root) {
   root.querySelectorAll('[data-slot]').forEach((slot) => {
     const obj = persisted.get(slot.dataset.slot);
-    if (obj) slot.replaceWith(obj.el || obj);
+    if (!obj) return;
+    const el = obj.el || obj;
+    el.dataset.slotKey = slot.dataset.slot;
+    slot.replaceWith(el);
   });
 }
 
@@ -482,7 +497,7 @@ document.addEventListener('click', async (e) => {
     leaveVoice();
     await send('room:leave');
     snap = null; screen = 'home'; persisted.clear();
-    history.replaceState(null, '', '/play');
+    history.replaceState(null, '', '/');
     render();
     return;
   }

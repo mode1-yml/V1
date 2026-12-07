@@ -11,14 +11,7 @@ export default defineConfig({
     assetsInlineLimit: 0,
     chunkSizeWarningLimit: 900,
     rollupOptions: {
-      input: { index: resolve('web/index.html'), play: resolve('web/play.html') },
-      output: {
-        manualChunks(id) {
-          if (id.includes('node_modules/three')) return 'three';
-          if (id.includes('node_modules/gsap') || id.includes('node_modules/lenis')) return 'gsap';
-          return undefined;
-        },
-      },
+      input: { index: resolve('web/index.html') },
     },
   },
   server: { host: true, fs: { allow: ['..'] } },

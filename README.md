@@ -2,7 +2,7 @@
 
 A multiplayer party-game website with 18 real-time minigames. Players pick a username and a profile picture (upload their own or choose one of 47 ready-made ones), open a room and share the invite link. Everyone plays live in the browser, on phones or laptops, with built-in voice chat.
 
-The landing page is an animated 3D scroll site (Three.js, GSAP ScrollTrigger and Lenis). It lists every game with a description and a "how to play" drawer, and shows diagrams of the Chess Royale boards.
+The site opens straight into the game picker: choose a name and picture, tap a game, and share the room link.
 
 ## Games
 
@@ -27,7 +27,7 @@ The landing page is an animated 3D scroll site (Three.js, GSAP ScrollTrigger and
 | 17 | **Type Race**: race the same passage with live progress bars | 1–16 | Reflex |
 | 18 | **Village Night**: wolves, seer, doctor and villagers; night kills, day votes | 5–16 | Deduction |
 
-Full descriptions and rules live in `shared/games-meta.js`. The landing page, the lobby and the in-game "How to play" button all read from that file.
+Full descriptions and rules live in `shared/games-meta.js`. The game picker, the lobby and the in-game "How to play" button all read from that file.
 
 ## Run it
 
@@ -84,9 +84,7 @@ server/
 shared/games-meta.js  names, descriptions, how-to-play for every game
 shared/icons.js       hand-drawn SVG icons for games and the interface
 web/
-  index.html        landing page (immersive 3D scroll site)
-  play.html         the game app (profile, lobby, rooms, games)
-  src/modules/      landing page modules (hero, loader, kinetic type, games list…)
+  index.html        the game app (profile, game picker, rooms, games)
   src/play/         play app shell, voice chat, profile pictures, one renderer per game, drawing pad
 test/games.test.js  plays every game to completion with random bots
 ```

@@ -1,162 +1,30 @@
 <!doctype html>
-<html lang="en" class="no-js">
+<html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Mini Mayhem: 18 multiplayer party games in your browser</title>
-  <meta name="description" content="Pick a name and an icon, open a room, share a 4-letter code. Chess for up to 8 players, Find the Imposter, Imposter Sketch, Color Rush and 14 more real-time minigames." />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+  <title>Mini Mayhem: party games with friends</title>
+  <meta name="description" content="Create a room, share the code and play 18 multiplayer minigames with friends." />
   <meta name="theme-color" content="#0b0b0c" />
   <link rel="icon" href="/media/favicon.svg" type="image/svg+xml" />
-  <link rel="preload" href="/media/chrome-sm.webp" as="image" />
 </head>
-<body>
+<body class="app">
   <a class="skip-link" href="#main">Skip to content</a>
-
-
-  <div class="cursor is-hidden" aria-hidden="true"><div class="cursor__dot"></div><div class="cursor__ring"><span class="cursor__label"></span></div></div>
-  <div class="grain" aria-hidden="true"></div>
-  <div class="scroll-progress" aria-hidden="true"><span></span></div>
-
-  <header class="header" id="header">
-    <a class="header__logo" href="#top" data-scroll-to aria-label="Mini Mayhem, back to top"><img class="header__mark" src="/media/favicon.svg" alt="" width="26" height="26" /> Mini Mayhem</a>
-    <nav class="header__nav" aria-label="Main">
-      <a href="#games" data-scroll-to class="roll"><span data-text="Games">Games</span></a>
-      <a href="#chess" data-scroll-to class="roll"><span data-text="Chess for 8">Chess for 8</span></a>
-      <a href="#how" data-scroll-to class="roll"><span data-text="How it works">How it works</span></a>
-    </nav>
-    <div class="header__right">
-      <button class="header__snd" id="sndBtn" type="button" aria-label="Sounds on or off" data-nosfx></button>
-      <a class="pill" href="/play" data-magnetic><span class="pill__dot"></span>Play now</a>
-      <button class="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="menu"><span></span><span></span></button>
-    </div>
+  <header class="topbar">
+    <a class="topbar__logo" href="/" aria-label="Mini Mayhem home"><img src="/media/favicon.svg" alt="" width="26" height="26" /> <span>Mini Mayhem</span></a>
+    <div class="topbar__room" id="roomChip" hidden></div>
+    <div class="topbar__voice" id="voiceDock" hidden></div>
+    <button class="topbar__snd" id="sndBtn" type="button" aria-label="Sounds on or off" data-nosfx></button>
+    <button class="topbar__me" id="meChip" type="button" aria-label="Edit your profile"></button>
   </header>
-
-  <div class="menu" id="menu" aria-hidden="true">
-    <nav class="menu__nav" aria-label="Mobile">
-      <a href="#games" data-scroll-to><span class="mono">01</span>Games</a>
-      <a href="#chess" data-scroll-to><span class="mono">02</span>Chess for 8</a>
-      <a href="#how" data-scroll-to><span class="mono">03</span>How it works</a>
-      <a href="/play"><span class="mono">04</span>Play now</a>
-    </nav>
-    <div class="menu__foot mono"><span>18 games · 1 room code</span><span>Free, in your browser</span></div>
-  </div>
-
-  <main id="main">
-    <section class="hero" id="top" aria-label="Intro">
-      <canvas class="hero__canvas webgl" aria-hidden="true"></canvas>
-      <img class="hero__fallback" src="/media/chrome.webp" srcset="/media/chrome-sm.webp 720w, /media/chrome.webp 3200w" sizes="100vw" alt="" />
-      <div class="hero__glow" aria-hidden="true"></div>
-      <div class="hero__inner">
-        <div class="hero__meta mono hero__fade"><span>Multiplayer party games<br />2 to 16 players</span><span class="hero__meta-r">No downloads<br />No accounts</span></div>
-        <div></div>
-        <div class="hero__mid">
-          <h1 class="hero__title">
-            <span class="line"><span>18 party games.</span></span>
-            <span class="line"><span>One room <span class="serif">code.</span></span></span>
-          </h1>
-          <div class="hero__aside hero__fade">
-            <p>Chess for up to eight players, imposters who can’t draw, cards that ruin friendships. Pick a name and an icon, share four letters, and the whole group is in.</p>
-            <a class="btn-hero" href="/play" data-magnetic>Start a room <span aria-hidden="true">→</span></a>
-          </div>
-        </div>
-        <div class="hero__word" aria-label="Mayhem"><span>M</span><span>A</span><span>Y</span><span>H</span><span>E</span><span>M</span></div>
-        <div class="hero__foot mono hero__fade"><a class="scroll-cue" href="#manifesto" data-scroll-to><i></i>Scroll</a><span>Real-time · works on phones</span></div>
-      </div>
-    </section>
-
-    <section class="section manifesto" id="manifesto" aria-label="About">
-      <div class="wrap">
-        <p class="label mono"><span>●</span> Game night, minus the box</p>
-        <p class="manifesto__text js-words">Mini Mayhem is a game night that lives in a browser tab. Make a player card with your <span class="serif">name and icon,</span> open a room and send four letters to your friends. Then it’s chess for eight, imposters, sketches, bluffs and dice, with a scoreboard that follows you from game to game.</p>
-        <div class="manifesto__foot mono"><span><b data-count="18">18</b> games</span><span>Up to <b data-count="16">16</b> players a room</span><span><b data-count="4">4</b>-letter room codes</span><a class="link-arrow" href="#games" data-scroll-to>See every game</a></div>
-      </div>
-    </section>
-
-    <section class="section games" id="games" aria-label="All games">
-      <div class="wrap">
-        <div class="section-head">
-          <p class="label mono"><span>●</span> The line-up</p>
-          <h2 class="display" data-split>Pick your <span class="serif">poison.</span></h2>
-          <p class="section-head__count mono">Tap a game for the rules</p>
-        </div>
-        <div class="games__filters" role="toolbar" aria-label="Filter games"></div>
-        <ul class="work__list games__list"></ul>
-        <noscript><p><a href="/play">Open the lobby to see every game →</a></p></noscript>
-      </div>
-      <div class="work__preview" aria-hidden="true"><div class="work__preview-inner"></div></div>
-    </section>
-
-    <section class="kinetic" data-header="light" aria-label="Play loud">
-      <div class="kinetic__row kinetic__row--a"><div class="stack" data-text="PLAY" aria-hidden="true"></div></div>
-      <div class="wrap kinetic__copy"><p class="mono">Built for groups</p><p>Every game runs live for the whole room. Everyone sees moves, votes and drawings <span class="serif">as they happen,</span> on a laptop or a phone.</p></div>
-      <div class="kinetic__row kinetic__row--b"><div class="stack" data-text="LOUD" aria-hidden="true"></div></div>
-      <h2 class="visually-hidden">Play loud</h2>
-    </section>
-
-    <section class="section chessx" id="chess" aria-label="Chess Royale boards">
-      <div class="wrap">
-        <div class="section-head">
-          <p class="label mono"><span>●</span> Chess Royale</p>
-          <h2 class="display" data-split>Chess, but for <span class="serif">eight.</span></h2>
-        </div>
-        <p class="chessx__intro" data-reveal>Normal chess pieces on new boards built for crowds. The board fits the room: armies line up along every edge, everyone fights everyone, and the last king standing wins.</p>
-        <div class="chessx__boards"></div>
-      </div>
-    </section>
-
-    <section class="section how" id="how" data-header="light" aria-label="How it works">
-      <img class="how__art" src="/media/spheres-sm.webp" srcset="/media/spheres-sm.webp 720w, /media/spheres.webp 3200w" sizes="(max-width: 900px) 100vw, 50vw" alt="" loading="lazy" />
-      <div class="wrap">
-        <p class="label mono"><span>●</span> How it works</p>
-        <h2 class="display" data-split>Three steps to <span class="serif">chaos.</span></h2>
-        <div class="how__steps">
-          <div class="step" data-reveal><p class="mono">01 · Player card</p><h3>Name &amp; icon</h3><p>Pick a username, one of 30 icons and a colour. That’s how friends spot you in every game, chat and scoreboard.</p></div>
-          <div class="step" data-reveal><p class="mono">02 · Room</p><h3>Share 4 letters</h3><p>Create a room for any game and send the code or the invite link. Friends join instantly. No sign-ups.</p></div>
-          <div class="step" data-reveal><p class="mono">03 · Play</p><h3>Switch &amp; score</h3><p>The host picks a game and settings. Points carry over between games, so the room keeps one running scoreboard.</p></div>
-        </div>
-      </div>
-    </section>
-
-    <div class="marquee" aria-hidden="true"><div class="marquee__track"></div></div>
-
-    <section class="contact" id="play" aria-label="Start playing">
-      <img class="contact__bg" src="/media/warp-sm.webp" srcset="/media/warp-sm.webp 720w, /media/warp.webp 3200w" sizes="100vw" alt="" loading="lazy" />
-      <div class="wrap">
-        <p class="label mono"><span>●</span> Ready?</p>
-        <h2 class="contact__title" data-split>Grab your <span class="serif">friends.</span></h2>
-        <div class="contact__row">
-          <a class="contact__cta" href="/play" data-magnetic data-cursor="Play">Open a room<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
-          <div class="contact__info">
-            <div><p class="mono">Have a code?</p><form class="joinbar" action="/play" method="get"><input name="room" maxlength="4" placeholder="ABCD" aria-label="Room code" autocomplete="off" required /><button type="submit">Join →</button></form></div>
-            <div><p class="mono">Players</p><p>2–16 per room</p></div>
-            <div><p class="mono">Devices</p><p>Phone, tablet, laptop</p></div>
-          </div>
-        </div>
-        <div class="live" id="liveRooms" hidden>
-          <p class="mono live__label"><span class="live__dot"></span> Live rooms right now</p>
-          <div class="live__list"></div>
-        </div>
-      </div>
-      <footer class="footer">
-        <div class="wrap footer__row mono"><span>Mini Mayhem</span><span>18 games · built for game night</span><a href="#top" data-scroll-to>Back to top ↑</a></div>
-        <div class="footer__word" aria-hidden="true">MINI MAYHEM</div>
-      </footer>
-    </section>
-  </main>
-
-  <dialog class="lesson" id="gameDialog" aria-labelledby="gdTitle">
-    <div class="lesson__scrim" data-close></div>
-    <div class="lesson__panel">
-      <div class="lesson__top mono"><span class="gd__count"></span><button class="lesson__close" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
-      <div class="lesson__scroll" data-lenis-prevent><div class="lesson__body"></div></div>
-      <div class="lesson__bar">
-        <button class="lesson__nav" type="button" data-prev aria-label="Previous game"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M15 6l-6 6 6 6"/></svg></button>
-        <a class="lesson__live gd__play" href="/play"><span class="pill__dot"></span>Play this game</a>
-        <button class="lesson__nav" type="button" data-next aria-label="Next game"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 6l6 6-6 6"/></svg></button>
-      </div>
+  <main id="main" class="app__main"></main>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+  <dialog class="rules" id="rules" aria-label="How to play">
+    <div class="rules__panel" data-lenis-prevent>
+      <button class="rules__close" type="button" data-close aria-label="Close rules">✕</button>
+      <div class="rules__body"></div>
     </div>
   </dialog>
-
-  <script type="module" src="/src/main.js"></script>
+  <script type="module" src="/src/play/app.js"></script>
 </body>
 </html>

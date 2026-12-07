@@ -27,9 +27,9 @@ app.get('/api/ice', (req, res) => {
 });
 app.get('/api/health', (req, res) => res.json({ ok: true, rooms: roomCount() }));
 
-// pretty invite links: /play and /play/ABCD both serve the play app
+// the site is the play app: /, /play and invite links /play/ABCD all serve it
 app.use((req, res, next) => {
-  if (req.method === 'GET' && /^\/play(\/[A-Za-z0-9]{4})?\/?$/.test(req.path)) req.url = '/play.html' + (req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '');
+  if (req.method === 'GET' && /^\/play(\.html|\/[A-Za-z0-9]{4})?\/?$/.test(req.path)) req.url = '/index.html' + (req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '');
   next();
 });
 

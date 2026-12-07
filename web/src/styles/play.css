@@ -43,6 +43,8 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--e
 .toast.is-in { opacity: 1; transform: none; }
 .toast.is-error { background: #ff2d55; color: #fff; }
 
+[hidden] { display: none !important; }
+
 /* top bar */
 .topbar { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: 16px; padding: 12px var(--gutter); background: rgba(11,11,12,.82); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
 .topbar__logo { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-stretch: 115%; letter-spacing: -.01em; }
@@ -762,4 +764,22 @@ body.app { background: var(--ink); }
 @media (max-width: 760px) {
   .topbar__snd { order: 2; width: 36px; height: 36px; }
   .topbar__me { order: 3; }
+}
+
+/* home: three simple steps */
+.steps { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-top: 18px; }
+.steps li { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 15px; }
+.steps b { width: 28px; height: 28px; flex: none; display: grid; place-items: center; border-radius: 50%; background: rgb(255 90 31 / .14); color: var(--ember); font-family: var(--f-mono); font-size: 13px; }
+@media (max-width: 760px) { .steps { flex-direction: column; } }
+
+/* phones: game list as a compact 2-column grid (picture, name, players) */
+@media (max-width: 560px) {
+  .ggrid { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .ggrid .gcard__art { height: 84px; }
+  .ggrid .gcard__art .gi { --gs: 58px; }
+  .ggrid .gcard__body { padding: 0 12px 8px; gap: 2px; }
+  .ggrid .gcard h3 { font-size: 16px; line-height: 1.2; }
+  .ggrid .gcard__body > p:last-child, .ggrid .gcard__tag, .ggrid .gcard__mins { display: none; }
+  .ggrid .gcard__meta { font-size: 11px; }
+  .ggrid .gcard__rules { margin: 0 12px 12px; font-size: 12px; }
 }
