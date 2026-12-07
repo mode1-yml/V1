@@ -17,6 +17,7 @@ import dots from './dots.js';
 import reaction from './reaction.js';
 import typerace from './typerace.js';
 import village from './village.js';
+import audit from './audit.js';
 
 const num = (key, label, values, def) => ({ key, label, type: 'select', default: def, choices: values.map((v) => ({ value: v, label: String(v) })) });
 
@@ -47,6 +48,10 @@ const LOGIC = {
   dots: { mod: dots, options: [{ key: 'size', label: 'Board', type: 'select', default: 'auto', choices: [{ value: 'auto', label: 'Auto' }, ...[4, 5, 6, 8].map((v) => ({ value: v, label: `${v}×${v}` }))] }] },
   reaction: { mod: reaction, options: [num('rounds', 'Rounds', [3, 5, 7, 10], 5)] },
   typerace: { mod: typerace },
+  audit: {
+    mod: audit,
+    options: [{ key: 'voteTime', label: 'Voting time', type: 'select', default: 30, choices: [15, 20, 30, 45, 60].map((v) => ({ value: v, label: `${v}s` })) }],
+  },
   village: {
     mod: village,
     options: [

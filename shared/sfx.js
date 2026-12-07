@@ -49,6 +49,10 @@ const SOUNDS = {
 
 export const sfx = {
   play(name) { if (on && SOUNDS[name]) { try { SOUNDS[name](); } catch {} } },
+  /** A very short square-wave blip for typewriter text; f sets the voice. */
+  blip(f = 440) { if (on) { try { tone({ f, d: 0.035, v: 0.025, type: 'square' }); } catch {} } },
+  /** A low buzz for glitches. */
+  buzz() { if (on) { try { tone({ f: 90, to: 60, d: 0.25, v: 0.05, type: 'sawtooth' }); tone({ f: 1800, to: 300, t: 0.05, d: 0.08, v: 0.02, type: 'square' }); } catch {} } },
   get on() { return on; },
   set(v) {
     on = !!v;

@@ -23,7 +23,7 @@ const G = {
 };
 
 // Games with a picture in web/public/games/<id>.webp (the drawn SVG is the fallback).
-const PICS = new Set(['chess', 'imposter', 'imposter-sketch', 'colorrush', 'sketchrace', 'liarsdice', 'bluff', 'boomdeck', 'twotruths', 'oddquestion', 'mindmeld', 'wordchain', 'lineup', 'dots', 'reaction', 'typerace', 'village']);
+const PICS = new Set(['chess', 'imposter', 'imposter-sketch', 'colorrush', 'sketchrace', 'liarsdice', 'bluff', 'boomdeck', 'twotruths', 'oddquestion', 'mindmeld', 'wordchain', 'lineup', 'dots', 'reaction', 'typerace', 'village', 'telephone', 'audit']);
 
 /** A game's icon: an SVG drawing, or a picture for games that have one. */
 export function gameIcon(id, cls = '') {

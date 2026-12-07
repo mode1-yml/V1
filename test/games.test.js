@@ -87,6 +87,20 @@ function candidates(id, v, pid, st, players) {
       if (v.phase === 'vote') return [{ type: 'vote', target: Math.random() < 0.2 ? 'skip' : t }];
       return [];
     }
+    case 'audit': {
+      const out = [];
+      if (['brief', 'outcome', 'ending', 'reveal'].includes(v.phase) && Math.random() < 0.5) out.push({ type: 'ready' });
+      if (v.me?.whisper && !v.me.whisper.answer) out.push({ type: 'whisper', accept: Math.random() < 0.5 });
+      if (v.me?.files && Math.random() < 0.2) out.push({ type: 'snoop', file: R(['classified', 'log']) });
+      if (v.phase === 'vote' && !v.me.locked) {
+        const ch = R(v.scene.choices).id;
+        if (v.scene.override && v.me.token && Math.random() < 0.05) out.push({ type: 'override', choice: ch });
+        if (v.me.pick && Math.random() < 0.7) out.push({ type: 'lock', att: { [ch]: Math.random() * 5000 } });
+        out.push({ type: 'pick', choice: ch });
+      }
+      if (pid === players[0].id && Math.random() < 0.05) out.push({ type: 'skip' });
+      return out;
+    }
   }
   return [];
 }

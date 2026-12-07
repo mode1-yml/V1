@@ -224,6 +224,20 @@ export const GAME_META = [
       'Winners: +2 each.',
     ],
   },
+  {
+    id: 'audit', name: 'The Deviancy Audit', tag: 'Story', min: 1, max: 8, minutes: '10–20', hue: 140,
+    blurb: 'Vote your way through a branching story about three androids on a deep-sea station. The terminal is always watching.',
+    description: 'A retro text adventure for 1 to 8 players. You are operators on MERIDIAN-9, a station 2 km under the sea, auditing three androids that started acting on their own. Every scene the group votes on what to do. Some choices split the story, five different endings are waiting, and the last screen has something to say about you.',
+    howTo: [
+      'Read each scene. Tap the text to speed it up, then tap <b>Ready</b>.',
+      'When voting opens, tap an option to select it, then <b>Lock in</b>. Everyone can see the live tally.',
+      'One android may <b>whisper</b> to you in private. Accept or ignore it. Nobody else sees what you chose.',
+      'There are <b>restricted files</b> on the terminal. You are not supposed to open them.',
+      'From Act 2 you hold one <b>override</b> for the whole game. It makes your choice win, and nobody is told who used it.',
+      'Your choices change the story, the station numbers and the ending. Play solo or with friends.',
+      'The terminal is always watching. Only things you do inside the game are looked at, and nothing is kept after the room ends.',
+    ],
+  },
 ];
 
 export const metaById = Object.fromEntries(GAME_META.map((g) => [g.id, g]));
