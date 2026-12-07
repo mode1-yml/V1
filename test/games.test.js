@@ -80,8 +80,11 @@ function candidates(id, v, pid, st, players) {
     case 'village': {
       const alive = players.map((p) => p.id).filter((x) => v.alive[x]);
       const t = R(alive);
-      if (v.phase === 'night') return [{ type: v.role === 'wolf' ? 'kill' : v.role === 'seer' ? 'see' : 'save', target: t }];
-      if (v.phase === 'day') return [{ type: 'vote', target: Math.random() < 0.2 ? 'skip' : t }];
+      if (v.phase === 'night') {
+        const todo = (st.tasks[pid] || []).filter((x) => !x.done).map((x) => ({ type: 'task', id: x.id, answer: Math.random() < 0.9 ? x.ans : 'wrong' }));
+        return [...todo, { type: v.role === 'wolf' ? 'kill' : v.role === 'seer' ? 'see' : 'save', target: t }, ...(Math.random() < 0.01 ? [{ type: 'bell' }] : [])];
+      }
+      if (v.phase === 'vote') return [{ type: 'vote', target: Math.random() < 0.2 ? 'skip' : t }];
       return [];
     }
   }

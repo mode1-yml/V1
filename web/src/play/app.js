@@ -100,6 +100,7 @@ function ctx() {
       return obj;
     },
     chat: (text) => send('chat', text),
+    rerender: () => render(),
     now: () => Date.now() + offset,
   };
 }
@@ -440,6 +441,7 @@ function morphInto(root, html) {
     getNodeKey: (n) => (n.nodeType === 1 ? n.dataset.slotKey || n.dataset.slot || n.dataset.keep || n.id || undefined : undefined),
     onBeforeElUpdated(from, to) {
       if (to.dataset.slot && from.dataset.slotKey === to.dataset.slot) return false;
+      if (to.dataset.deadline && from.dataset.deadline === to.dataset.deadline) return false; // a running countdown: keep its ticking number
       const typed = (from.tagName === 'TEXTAREA' || (from.tagName === 'INPUT' && /^(text|search|number|email|url|tel)$/.test(from.type))) && !to.defaultValue;
       if (isField(from) && (from === document.activeElement || from.dataset.keep || typed)) {
         if (from.type === 'checkbox' || from.type === 'radio') to.checked = from.checked;

@@ -47,7 +47,17 @@ const LOGIC = {
   dots: { mod: dots, options: [{ key: 'size', label: 'Board', type: 'select', default: 'auto', choices: [{ value: 'auto', label: 'Auto' }, ...[4, 5, 6, 8].map((v) => ({ value: v, label: `${v}×${v}` }))] }] },
   reaction: { mod: reaction, options: [num('rounds', 'Rounds', [3, 5, 7, 10], 5)] },
   typerace: { mod: typerace },
-  village: { mod: village },
+  village: {
+    mod: village,
+    options: [
+      num('tasks', 'Chores per villager', [3, 4, 6, 8, 10], 6),
+      { key: 'nightTime', label: 'Night length', type: 'select', default: 60, choices: [30, 45, 60, 90, 120].map((v) => ({ value: v, label: `${v}s` })) },
+      { key: 'discussTime', label: 'Discussion time', type: 'select', default: 30, choices: [0, 15, 30, 45, 60, 90].map((v) => ({ value: v, label: v ? `${v}s` : 'None' })) },
+      { key: 'voteTime', label: 'Voting time', type: 'select', default: 45, choices: [20, 30, 45, 60, 90].map((v) => ({ value: v, label: `${v}s` })) },
+      { key: 'roles', label: 'Seer & Doctor', type: 'select', default: 'on', choices: [{ value: 'on', label: 'On' }, { value: 'off', label: 'Off (only wolves and villagers)' }] },
+      { key: 'confirm', label: 'Reveal role when banished', type: 'select', default: 'yes', choices: [{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No (harder)' }] },
+    ],
+  },
 };
 
 export const GAMES = {};
