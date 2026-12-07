@@ -89,7 +89,7 @@ function member(id) { return snap?.members.find((m) => m.id === id) || snap?.gam
 function ctx() {
   return {
     v: snap.game?.view, snap, me: store.pid, isHost: snap.hostId === store.pid,
-    send: act, member, chip: (id, extra) => chip(member(id), extra), avatar: (id, s) => avatar(member(id), s),
+    send: act, stream: (msg) => socket.volatile.emit('gp', msg), member, chip: (id, extra) => chip(member(id), extra), avatar: (id, s) => avatar(member(id), s),
     persist(key, make) { if (!persisted.has(key)) persisted.set(key, make()); return persisted.get(key); },
     drop(key) { persisted.delete(key); },
     mount(body, key, make) {

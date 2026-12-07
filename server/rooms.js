@@ -289,9 +289,11 @@ export class Room {
     };
   }
 
+  /** Run a game step and send everyone the new state (a step that returns 'silent' sends nothing). */
   runGame(fn) {
-    try { fn(); } catch (e) { console.error('[game]', e); }
-    this.broadcast();
+    let res;
+    try { res = fn(); } catch (e) { console.error('[game]', e); }
+    if (res !== 'silent') this.broadcast();
   }
 
   act(pid, msg) {

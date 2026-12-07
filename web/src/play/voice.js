@@ -224,6 +224,8 @@ function makeMeter(s) {
 }
 
 const talking = new Set();
+/** Is this player talking right now (voice chat)? */
+export const isTalking = (pid) => talking.has(pid);
 function speaking(pid, on) {
   if (on) talking.add(pid); else talking.delete(pid);
   document.querySelectorAll(`[data-pid="${CSS.escape(pid)}"]`).forEach((el) => el.classList.toggle('is-speaking', on));

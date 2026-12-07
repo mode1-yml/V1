@@ -93,6 +93,8 @@ io.on('connection', (socket) => {
   socket.on('room:kick', safe((t) => room()?.kick(pid, t)));
   socket.on('chat', safe((t) => room()?.say(pid, t)));
   socket.on('act', safe((msg) => room()?.act(pid, msg) ?? { error: 'Not in a room.' }));
+  // fast, fire-and-forget game input (positions in real-time games); no reply
+  socket.on('gp', (msg) => { try { if (msg && typeof msg === 'object') room()?.act(pid, msg); } catch {} });
   socket.on('voice:join', safe((st) => room()?.voiceJoin(pid, socket, st) ?? { error: 'Not in a room.' }));
   socket.on('voice:leave', safe(() => room()?.voiceLeave(pid)));
   socket.on('voice:signal', safe((m) => room()?.voiceSignal(pid, socket, String(m?.to || ''), m?.data)));

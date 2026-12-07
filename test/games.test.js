@@ -1,6 +1,7 @@
 // Plays every game to completion with random bots, many times, at several table sizes.
 // Fails on any programming error (TypeError etc.) or a game that never finishes.
 import { GAMES } from '../server/games/index.js';
+import * as LODGE from '../shared/lodge-map.js';
 
 const R = (a) => a[Math.floor(Math.random() * a.length)];
 const letters = 'abcdefghijklmnopqrstuvwxyz';
@@ -87,6 +88,24 @@ function candidates(id, v, pid, st, players) {
       if (v.phase === 'vote') return [{ type: 'vote', target: Math.random() < 0.2 ? 'skip' : t }];
       return [];
     }
+    case 'lodge': {
+      const L = candidates.M;
+      const me = st.p[pid];
+      if (!me.alive) return [];
+      const out = [];
+      if (me.hidden) return Math.random() < 0.1 ? [{ type: 'unhide' }] : [{ type: 'breath', on: Math.random() < 0.7 }];
+      const it = st.items[Math.floor(Math.random() * st.items.length)];
+      if (it && Math.random() < 0.3) { out.push({ type: 'p', x: it.x, z: it.z, l: it.l, yaw: 0, mv: 'walk', fl: 1 }); out.push({ type: 'pick', id: it.id }); }
+      const b = L.SPOTS.breaker, s = L.SPOTS.sled;
+      if (me.item === 'fuse' && Math.random() < 0.5) out.push({ type: 'p', x: L.center(b.cx - 1), z: L.center(b.cz), l: b.l, mv: 'crouch' }, { type: 'use', what: 'breaker' });
+      if ((me.item === 'gas' || me.item === 'keys' || (st.gas && st.keys)) && st.power && Math.random() < 0.5) out.push({ type: 'p', x: L.center(s.cx), z: L.center(s.cz + 1), l: s.l, mv: 'walk' }, { type: 'use', what: 'sled' });
+      if (me.gun && Math.random() < 0.05) out.push({ type: 'shoot', dx: st.mon.x - me.x, dy: 0, dz: st.mon.z - me.z });
+      if (Math.random() < 0.03) { const h = R(L.SPOTS.hides); out.push({ type: 'p', x: L.center(h.cx + h.fx), z: L.center(h.cz + h.fz), l: h.l, mv: 'crouch' }, { type: 'hide', id: h.id }); }
+      if (Math.random() < 0.02) out.push({ type: 'drop' });
+      const f = R(L.FLOOR);
+      out.push({ type: 'p', x: L.center(f.cx), z: L.center(f.cz), l: f.l, yaw: Math.random() * 6, mv: R(['idle', 'crouch', 'walk', 'run']), fl: Math.random() < 0.5 ? 1 : 0 });
+      return out;
+    }
     case 'audit': {
       const out = [];
       if (['brief', 'outcome', 'ending', 'reveal'].includes(v.phase) && Math.random() < 0.5) out.push({ type: 'ready' });
@@ -105,6 +124,7 @@ function candidates(id, v, pid, st, players) {
   return [];
 }
 
+candidates.M = LODGE;
 const BUG = (e) => e instanceof TypeError || e instanceof ReferenceError || e instanceof RangeError || e instanceof SyntaxError;
 let failures = 0;
 

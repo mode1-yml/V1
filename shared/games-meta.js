@@ -225,6 +225,21 @@ export const GAME_META = [
     ],
   },
   {
+    id: 'lodge', name: 'The Lodge', tag: '3D Horror', min: 1, max: 8, minutes: '10–20', hue: 200,
+    blurb: 'A 3D co-op horror game. Something in the walls of a snowed-in ski lodge hunts you by sound. Get out alive.',
+    description: 'You and your friends are stuck in a dark ski lodge in a blizzard. Something lives in the walls. It cannot see, but it hears everything: footsteps, doors, gunshots and even your voice chat. Find the fuse, the fuel and the keys, start the snowmobile in the garage and escape before it finds you.',
+    howTo: [
+      '<b>Phone:</b> turn your phone sideways. Left thumb: move. Right thumb: look. Buttons for run, crouch, use, shoot, light and breath.',
+      '<b>Computer:</b> WASD to move, mouse to look, Shift to run, C or Ctrl to crouch, E to use, click to shoot, F for the flashlight, G to drop, hold Space to hold your breath.',
+      'It is blind and <b>hunts by sound</b>. Running is loud. Creaky floorboards are loud. Talking in voice chat is loud. Crouching is silent.',
+      'Shining your flashlight on it can make it come for you. Sometimes the dark is safer.',
+      '<b>Hide</b> in closets, lockers and under beds. When it comes close, <b>hold your breath</b>, but not for too long.',
+      'Revolvers and bullets are rare. A shot only <b>stuns</b> it for a few seconds, and the bang tells it exactly where you are.',
+      'Goal: put the <b>fuse</b> in the basement breaker to get the power back, put the <b>fuel</b> and the <b>keys</b> in the snowmobile, start it, then be in the garage when it leaves.',
+      'If it catches you, you are out and can watch the others. Escapees: +3 each.',
+    ],
+  },
+  {
     id: 'audit', name: 'The Deviancy Audit', tag: 'Story', min: 1, max: 8, minutes: '10–20', hue: 140,
     blurb: 'Vote your way through a branching story about three androids on a deep-sea station. The terminal is always watching.',
     description: 'A retro text adventure for 1 to 8 players. You are operators on MERIDIAN-9, a station 2 km under the sea, auditing three androids that started acting on their own. Every scene the group votes on what to do. Some choices split the story, five different endings are waiting, and the last screen has something to say about you.',
