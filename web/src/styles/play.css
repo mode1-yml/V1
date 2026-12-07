@@ -1048,6 +1048,7 @@ body.app { background: var(--ink); }
 
 /* ---------- The Lodge (full screen 3D) ---------- */
 .lodge-host { display: grid; gap: 12px; justify-items: start; padding: 8px 0; }
+.lodge-host__err { margin: 0; padding: 10px 12px; border: 1px solid #6a2a24; background: #2a1210; color: #f0b4a8; border-radius: 10px; max-width: 60ch; font-size: 14px; }
 .lodge-host__list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .lodge-host__list li { display: flex; gap: 6px; align-items: center; }
 html.lg-on, html.lg-on body { overflow: hidden; overscroll-behavior: none; }

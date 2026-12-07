@@ -39,7 +39,16 @@ if (DEV) {
   app.use(vite.middlewares);
 } else {
   const dist = path.join(root, 'dist');
-  app.use(express.static(dist, { extensions: ['html'], maxAge: '1h' }));
+  // the page itself is never cached, so after an update browsers always get the new file names;
+  // the built files have a hash in their names, so they can be cached forever
+  app.use(express.static(dist, {
+    extensions: ['html'],
+    setHeaders(res, file) {
+      if (file.endsWith('.html')) res.setHeader('Cache-Control', 'no-cache');
+      else if (file.includes(`${path.sep}assets${path.sep}`)) res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      else res.setHeader('Cache-Control', 'public, max-age=3600');
+    },
+  }));
 }
 
 const PID_RE = /^[a-zA-Z0-9_-]{8,40}$/;

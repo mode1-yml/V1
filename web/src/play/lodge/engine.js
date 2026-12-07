@@ -590,11 +590,11 @@ export function startLodge({ getCtx }) {
   resize();
 
   const tmp = new THREE.Vector3();
-  let raf = 0, alive = 0;
+  let raf = 0, alive = 0, hostGone = 0;
   function frame() {
     raf = requestAnimationFrame(frame);
     if (destroyed) return;
-    if (++alive % 30 === 0 && !document.querySelector('[data-lodge-host]')) { destroy(); return; }
+    if (++alive % 30 === 0) { hostGone = document.querySelector('[data-lodge-host]') ? 0 : hostGone + 1; if (hostGone >= 3) { destroy(); return; } }
     if (minimized) return;
     const t = performance.now();
     const dt = Math.min(0.05, (t - prevT) / 1000);
