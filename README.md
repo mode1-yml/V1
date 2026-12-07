@@ -13,7 +13,7 @@ The site opens straight into the game picker: choose a name and picture, tap a g
 | 3 | **Imposter Sketch**: drawing version: one stroke each on a shared canvas | 3–10 | Drawing |
 | 4 | **Color Rush**: match colour or number, Skip/Reverse/+2/Wild, shout RUSH | 2–10 | Cards |
 | 5 | **Telephone Sketch**: write → draw → guess → draw… then reveal the chains | 3–12 | Drawing |
-| 6 | **Sketch Race**: pick an easy / medium / hard word, draw it, everyone races to guess. Fill bucket, eraser, hints, podium. AI words from Gemini | 2–12 | Drawing |
+| 6 | **Scribble Race**: pick an easy / medium / hard word, draw it, everyone races to guess. Fill bucket, eraser, hints, podium. AI words from Gemini | 2–12 | Drawing |
 | 7 | **Liar's Dice**: hidden dice, rising bids, call LIAR | 2–8 | Dice |
 | 8 | **Bluff**: play cards face down, lie, call bluffs | 3–8 | Cards |
 | 9 | **Boom Deck**: don't draw the bomb; defuse, skip, attack, peek, steal | 2–8 | Cards |
@@ -44,7 +44,7 @@ For development with hot reload: `npm run dev` (one process runs Express, Socket
 | Variable | What it does |
 |---|---|
 | `PORT` | Port to listen on (default 3000) |
-| `GEMINI_API_KEY` | Turns on AI words for Sketch Race. Gemini writes fresh easy / medium / hard words for the chosen theme. Without it, the built-in word lists are used |
+| `GEMINI_API_KEY` | Turns on AI words for Scribble Race. Gemini writes fresh easy / medium / hard words for the chosen theme. Without it, the built-in word lists are used |
 | `GEMINI_MODEL` | Gemini model to use (default `gemini-flash-latest`) |
 | `TURN_URL`, `TURN_USER`, `TURN_PASS` | Optional TURN relay for voice chat, for players behind strict networks (some offices and mobile carriers). STUN alone works for most home networks |
 
@@ -78,7 +78,7 @@ The script installs Node.js and nginx if needed, builds the site, runs the game 
 server/
   index.js          Express + Socket.io, serves dist/, rewrites /play/ABCD
   rooms.js          rooms, hosts, chat, scores, reconnects, voice signalling, per-player views
-  words.js          Sketch Race words: built-in lists + Gemini
+  words.js          Scribble Race words: built-in lists + Gemini
   avatars.js        uploaded profile pictures
   games/*.js        one engine per game: setup / action / view / onLeave
 shared/games-meta.js  names, descriptions, how-to-play for every game

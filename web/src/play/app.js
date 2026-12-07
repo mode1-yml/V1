@@ -117,7 +117,7 @@ function render() {
   syncAppMode();
 }
 
-/* Sketch Race on phones / tablets: a full-screen layout (canvas on top, players + chat below,
+/* Scribble Race on phones / tablets: a full-screen layout (canvas on top, players + chat below,
    guess box at the bottom) that shrinks with the on-screen keyboard instead of scrolling away. */
 const appMQ = matchMedia('(max-width: 1100px)');
 function syncAppMode() {

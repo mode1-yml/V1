@@ -1,4 +1,4 @@
-// Words for Sketch Race, by difficulty.
+// Words for Scribble Race, by difficulty.
 // With GEMINI_API_KEY set, Gemini writes fresh words for the chosen theme.
 // Without it (or if the call fails), the built-in lists below are used.
 

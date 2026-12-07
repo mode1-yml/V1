@@ -67,7 +67,7 @@ export const GAME_META = [
     ],
   },
   {
-    id: 'sketchrace', name: 'Sketch Race', tag: 'Drawing', min: 2, max: 12, minutes: '10–20', hue: 140,
+    id: 'sketchrace', name: 'Scribble Race', tag: 'Drawing', min: 2, max: 12, minutes: '10–20', hue: 140,
     blurb: 'Pick an easy, medium or hard word, draw it, and race everyone to guess first.',
     description: 'The classic draw-and-guess game, with AI-picked words. Every round each player draws once. The artist chooses one of three words (easy, medium or hard: harder words are worth more) while everyone else races to type the answer. Pick a theme like Animals or Pop culture and Gemini writes fresh words every game.',
     howTo: [

@@ -145,7 +145,7 @@ export class Room {
     const m = this.members.get(pid);
     text = clean(text, 240);
     if (!m || !text) return;
-    // some games read chat (e.g. Sketch Race guesses)
+    // some games read chat (e.g. Scribble Race guesses)
     if (this.status === 'playing' && this.game?.mod.onChat) {
       let res = false;
       this.runGame(() => { res = this.game.mod.onChat(this.game.state, pid, text, this.api()); });

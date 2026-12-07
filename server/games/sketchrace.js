@@ -1,4 +1,4 @@
-// Sketch Race: each round, every player draws once. The artist picks one of three words
+// Scribble Race: each round, every player draws once. The artist picks one of three words
 // (easy / medium / hard), everyone else races to type it in chat. Faster guesses and harder
 // words score more; the artist scores when people get it. Letters are revealed as hints over time.
 import { shuffle, fail, norm, cleanStrokes } from './util.js';
@@ -109,7 +109,7 @@ function finish(st, api) {
   const winners = ranked.filter(([, p]) => p === best).map(([id]) => id);
   // room points: 3 / 2 / 1 for the podium
   ranked.slice(0, 3).forEach(([id, p], i) => { if (p > 0) api.addScore(id, 3 - i); });
-  api.finish({ winners, text: winners.length ? `${winners.map(api.name).join(' & ')} won Sketch Race with ${best} points!` : 'Sketch Race is over.' });
+  api.finish({ winners, text: winners.length ? `${winners.map(api.name).join(' & ')} won Scribble Race with ${best} points!` : 'Scribble Race is over.' });
 }
 
 export default {
@@ -131,7 +131,7 @@ export default {
         begin(st, api);
       }));
     } else {
-      if (st.theme !== 'mixed') api.log('AI words are off on this server, so Sketch Race uses its built-in word list.', 'warn');
+      if (st.theme !== 'mixed') api.log('AI words are off on this server, so Scribble Race uses its built-in word list.', 'warn');
       begin(st, api);
     }
     return st;
